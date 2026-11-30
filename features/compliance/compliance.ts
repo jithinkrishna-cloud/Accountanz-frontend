@@ -36,6 +36,12 @@ export interface Filing {
   amount_paid: number | null;
   request_id: number | null;
   request_status: string | null;
+  request_description: string | null;
+  request_due_date: string | null;
+  /** Proof of filing (a document in the client's Document Centre), or why it isn't available yet. */
+  proof_document_id: number | null;
+  proof_file_name: string | null;
+  proof_pending_reason: string | null;
   notes: string | null;
   overdue: boolean;
   days_left: number;
@@ -76,7 +82,25 @@ export interface SettingsBody {
   rules: { code: string; enabled: boolean | null; handled_by: HandledBy | null; assignee_id: number | null }[];
 }
 
-export interface FileBody { acknowledgement_no: string; filed_on: string; amount_paid?: number | null; notes?: string | null }
+export interface FileBody { acknowledgement_no: string; filed_on: string; amount_paid?: number | null; notes?: string | null; proof_pending_reason?: string | null }
+
+/** Default due date for documents asked for a filing: 5 days before it; today if it's due today; else at least tomorrow. */
+export function defaultRequestDue(filingDue: string, now = new Date().toISOString().slice(0, 10)) {
+  const shift = (d: string, n: number) => {
+    const x = new Date(`${d}T00:00:00Z`);
+    x.setUTCDate(x.getUTCDate() + n);
+    return x.toISOString().slice(0, 10);
+  };
+  const fiveBefore = shift(filingDue, -5);
+  if (fiveBefore > now) return fiveBefore;
+  return filingDue === now ? now : shift(now, 1);
+}
+
+const proofForm = (file: File) => {
+  const body = new FormData();
+  body.append("file", file);
+  return body;
+};
 export type FilingUpdate = Partial<{ status: Exclude<FilingStatus, "filed">; assignee_id: number | null; handled_by: HandledBy; notes: string | null; due_date: string; due_change_reason: string | null }>;
 
 export const AUTHORITIES: { value: Authority; label: string }[] = [
@@ -110,7 +134,11 @@ export const complianceService = {
   file: (portal: StaffPortal, id: number, body: FileBody) => api<FilingDetail>(`${base(portal)}/${id}/file`, { method: "POST", body }),
   settings: (portal: StaffPortal, clientId: number) => api<ComplianceSettings>(`${base(portal)}/clients/${clientId}/settings`),
   saveSettings: (portal: StaffPortal, clientId: number, body: SettingsBody) => api<ComplianceSettings>(`${base(portal)}/clients/${clientId}/settings`, { method: "PUT", body }),
+  requestDocuments: (portal: StaffPortal, id: number, body: { description: string; due_date: string | null }) =>
+    api<FilingDetail>(`${base(portal)}/${id}/request`, { method: "POST", body }),
+  uploadProof: (portal: StaffPortal, id: number, file: File) => api<FilingDetail>(`${base(portal)}/${id}/proof`, { method: "POST", body: proofForm(file) }),
   portal: () => api<{ items: Filing[] }>("/app/compliance"),
+  portalProof: (id: number, file: File) => api<{ items: Filing[] }>(`/app/compliance/${id}/proof`, { method: "POST", body: proofForm(file) }),
   portalFile: (id: number, body: FileBody) => api<{ items: Filing[] }>(`/app/compliance/${id}/file`, { method: "POST", body }),
 };
 
@@ -134,6 +162,8 @@ export function useFilingActions(portal: StaffPortal, id: number) {
   return {
     update: useMutation({ mutationFn: (body: FilingUpdate) => complianceService.update(portal, id, body), onSuccess }),
     file: useMutation({ mutationFn: (body: FileBody) => complianceService.file(portal, id, body), onSuccess }),
+    request: useMutation({ mutationFn: (body: { description: string; due_date: string | null }) => complianceService.requestDocuments(portal, id, body), onSuccess }),
+    proof: useMutation({ mutationFn: (file: File) => complianceService.uploadProof(portal, id, file), onSuccess }),
   };
 }
 
@@ -152,8 +182,9 @@ export const usePortalCompliance = () => useQuery({ queryKey: [...key("app"), "l
 
 export function usePortalFile() {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, ...body }: FileBody & { id: number }) => complianceService.portalFile(id, body),
-    onSuccess: (data) => qc.setQueryData([...key("app"), "list"], data),
-  });
+  const onSuccess = (data: { items: Filing[] }) => qc.setQueryData([...key("app"), "list"], data);
+  return {
+    file: useMutation({ mutationFn: ({ id, ...body }: FileBody & { id: number }) => complianceService.portalFile(id, body), onSuccess }),
+    proof: useMutation({ mutationFn: ({ id, file }: { id: number; file: File }) => complianceService.portalProof(id, file), onSuccess }),
+  };
 }
