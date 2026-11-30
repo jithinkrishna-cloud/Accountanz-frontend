@@ -17,25 +17,39 @@ import { applyApiError } from "@/lib/form-errors";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { dueText, usePortalCompliance, usePortalFile, type Filing } from "./compliance";
-import { FilingStatusBadge } from "./filing-sheet";
+import { FilingStatusBadge, ProofLine } from "./filing-sheet";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-/** A company owner records a filing they handle themselves. */
+/** A company owner records a filing they handle themselves: acknowledgement plus the proof (or why it's not available yet). */
 function RecordDialog({ f, onClose }: { f: Filing | null; onClose: () => void }) {
-  const file = usePortalFile();
-  const form = useForm({ values: { acknowledgement_no: "", filed_on: today() } });
-  const submit = form.handleSubmit(async (v) => {
+  const { file, proof } = usePortalFile();
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [noProof, setNoProof] = useState(false);
+  const form = useForm({ values: { acknowledgement_no: "", filed_on: today(), proof_pending_reason: "" } });
+  const close = () => {
+    setProofFile(null);
+    setNoProof(false);
+    onClose();
+  };
+  const submit = form.handleSubmit(async (v, ev) => {
     if (!f) return;
+    const chosen = noProof ? null : (proofFile ?? (ev?.target as HTMLFormElement | undefined)?.querySelector<HTMLInputElement>("input[type=file]")?.files?.[0] ?? null);
+    if (!chosen && !(noProof && v.proof_pending_reason.trim())) {
+      form.setError("proof_pending_reason", { message: noProof ? "Say why the proof isn't available yet" : "Attach the acknowledgement, or tick \"Not available yet\"" });
+      return;
+    }
     try {
-      await file.mutateAsync({ id: f.id, acknowledgement_no: v.acknowledgement_no.trim(), filed_on: v.filed_on });
+      if (chosen) await proof.mutateAsync({ id: f.id, file: chosen });
+      await file.mutateAsync({ id: f.id, acknowledgement_no: v.acknowledgement_no.trim(), filed_on: v.filed_on, proof_pending_reason: chosen ? null : v.proof_pending_reason.trim() });
       toast.success(`${f.rule_name} recorded as filed`);
-      onClose();
+      close();
     } catch (err) {
-      applyApiError(err, form.setError, ["acknowledgement_no", "filed_on"]);
+      applyApiError(err, form.setError, ["acknowledgement_no", "filed_on", "proof_pending_reason"]);
     }
   });
   const e = form.formState.errors;
+  const busy = file.isPending || proof.isPending;
   return (
     <Dialog open={!!f} onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
@@ -50,10 +64,19 @@ function RecordDialog({ f, onClose }: { f: Filing | null; onClose: () => void })
           <FormField id="p-date" label="Filed on" error={e.filed_on?.message}>
             <Input id="p-date" type="date" max={today()} {...form.register("filed_on")} />
           </FormField>
+          <FormField id="p-proof" label="Acknowledgement file" hint="PDF or image from the portal. Saved in your Document Centre under Compliance.">
+            <Input id="p-proof" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" disabled={noProof} onChange={(ev) => setProofFile(ev.target.files?.[0] ?? null)} />
+          </FormField>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" className="accent-primary size-4" checked={noProof} onChange={(ev) => { setNoProof(ev.target.checked); if (ev.target.checked) setProofFile(null); }} />
+            Not available yet
+          </label>
+          {noProof && <Input placeholder="Why? e.g. will download it tomorrow" aria-label="Why the proof isn't available yet" {...form.register("proof_pending_reason")} />}
+          {e.proof_pending_reason?.message && <p role="alert" className="text-destructive text-xs">{e.proof_pending_reason.message}</p>}
         </form>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button type="submit" form="record-form" disabled={file.isPending}>{file.isPending && <Loader2 className="size-4 animate-spin" />} Save</Button>
+          <Button variant="outline" onClick={close}>Cancel</Button>
+          <Button type="submit" form="record-form" disabled={busy}>{busy && <Loader2 className="size-4 animate-spin" />} Save</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -67,7 +90,7 @@ function Row({ f, canRecord, onRecord }: { f: Filing; canRecord: boolean; onReco
         <p className="font-medium">{f.rule_name} <span className="text-muted-foreground font-normal">· {f.period_label}</span></p>
         <p className="text-muted-foreground text-xs">
           {f.status === "filed"
-            ? <>Filed {f.filed_on ? formatDate(f.filed_on) : ""} · <span className="font-mono">{f.acknowledgement_no}</span></>
+            ? <>Filed {f.filed_on ? formatDate(f.filed_on) : ""} · <span className="font-mono">{f.acknowledgement_no}</span> · <ProofLine f={f} downloadUrl={(id) => `/api/app/documents/${id}/file`} /></>
             : <>Due {formatDate(f.due_date)}{dueText(f) ? ` · ${dueText(f)}` : ""} · {f.handled_by === "client" ? "You file this" : "Your accounting team files this"}</>}
         </p>
       </div>
