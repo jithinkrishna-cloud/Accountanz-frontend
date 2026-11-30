@@ -374,14 +374,14 @@ function Body() {
       </div>
       {d && (
         <div className="mt-6 grid items-start gap-4 lg:grid-cols-3">
-          <div className="grid gap-4 lg:col-span-2">
+          <div className="grid min-w-0 grid-cols-1 gap-4 lg:col-span-2">
             <MonthWork period={d.period} />
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <LatestReports />
               <RecentUploads />
             </div>
           </div>
-          <div className="grid gap-4">
+          <div className="grid min-w-0 grid-cols-1 gap-4">
             <NeedsYou />
             <UpcomingDeadlines />
             <YourTeam />
