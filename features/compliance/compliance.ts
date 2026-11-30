@@ -60,6 +60,8 @@ export interface FilingParams {
   authority?: Authority;
   mine?: boolean;
   handled_by?: HandledBy;
+  page?: number;
+  pageSize?: number;
 }
 
 export interface ComplianceSettings {
@@ -128,7 +130,7 @@ export function dueText(f: Pick<Filing, "days_left" | "status" | "overdue">) {
 const base = (portal: StaffPortal) => `/${portal}/compliance`;
 export const complianceService = {
   list: (portal: StaffPortal, p: FilingParams) =>
-    api<{ items: Filing[]; summary: FilingSummary }>(base(portal), { query: { ...p, mine: p.mine ? "1" : undefined } }),
+    api<{ items: Filing[]; total: number; page: number; pageSize: number; summary: FilingSummary }>(base(portal), { query: { ...p, mine: p.mine ? "1" : undefined } }),
   get: (portal: StaffPortal, id: number) => api<FilingDetail>(`${base(portal)}/${id}`),
   update: (portal: StaffPortal, id: number, body: FilingUpdate) => api<FilingDetail>(`${base(portal)}/${id}`, { method: "PATCH", body }),
   file: (portal: StaffPortal, id: number, body: FileBody) => api<FilingDetail>(`${base(portal)}/${id}/file`, { method: "POST", body }),

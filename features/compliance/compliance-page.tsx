@@ -1,8 +1,9 @@
 "use client";
 
-import { AlertTriangle, CalendarClock, CheckCircle2, Hourglass, UserRound } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle2, ChevronLeft, ChevronRight, Hourglass, UserRound } from "lucide-react";
 import { useState } from "react";
 import { FilterSelect } from "@/components/shared/filter-select";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState, ErrorState } from "@/components/shared/states";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -20,6 +21,9 @@ const TILES: { view: FilingView; label: string; icon: typeof AlertTriangle; tone
   { view: "filed_month", label: "Filed this month", icon: CheckCircle2, tone: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300", key: "filed_month" },
 ];
 
+/** Filings per page (the server pages the list; groups are within the page shown). */
+const PAGE_SIZE = 25;
+
 /** Open filings grouped by when they're due. */
 function groupOf(f: Filing) {
   if (f.status === "filed" || f.status === "not_applicable") return "Done";
@@ -33,7 +37,7 @@ const GROUP_ORDER = ["Overdue", "Due this week", "Due this month", "Later", "Don
 function Row({ f, onOpen, showClient }: { f: Filing; onOpen: () => void; showClient: boolean }) {
   return (
     <li>
-      <button type="button" onClick={onOpen} className="hover:bg-muted/40 grid w-full gap-1 px-5 py-3 text-left text-sm transition-colors sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_120px_120px] sm:items-center sm:gap-4">
+      <button type="button" onClick={onOpen} className="hover:bg-muted/40 grid w-full gap-1 px-5 py-3 text-left text-sm transition-colors sm:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_140px_150px] sm:items-center sm:gap-4">
         <div className="min-w-0">
           <p className="truncate font-medium">{f.rule_name} <span className="text-muted-foreground font-normal">· {f.period_label}</span></p>
           {showClient && <p className="text-muted-foreground truncate text-xs">{f.client_name}</p>}
@@ -59,8 +63,15 @@ export function CompliancePage({ portal = "admin" }: { portal?: StaffPortal }) {
   const [handledBy, setHandledBy] = useState<HandledBy>();
   const [mine, setMine] = useState(portal === "team");
   const [openId, setOpenId] = useState<number | null>(null);
-  const q = useFilings(portal, { view, client_id: clientId ? Number(clientId) : undefined, authority, handled_by: handledBy, mine });
+  const [page, setPage] = useState(1);
+  // Any filter change starts again from the first page.
+  const filter = <T,>(set: (v: T) => void) => (v: T) => {
+    set(v);
+    setPage(1);
+  };
+  const q = useFilings(portal, { view, client_id: clientId ? Number(clientId) : undefined, authority, handled_by: handledBy, mine, page, pageSize: PAGE_SIZE });
   const items = q.data?.items ?? [];
+  const total = q.data?.total ?? 0;
   const groups = GROUP_ORDER.map((g) => ({ g, rows: items.filter((f) => groupOf(f) === g) })).filter((x) => x.rows.length);
   const s = q.data?.summary;
 
@@ -78,7 +89,7 @@ export function CompliancePage({ portal = "admin" }: { portal?: StaffPortal }) {
               key={t.view}
               type="button"
               aria-pressed={active}
-              onClick={() => setView(active ? "open" : t.view)}
+              onClick={() => filter(setView)(active ? "open" : t.view)}
               className={cn("bg-card hover:bg-muted/40 flex items-center gap-3 rounded-xl border p-4 text-left shadow-xs transition-colors", active && "ring-primary ring-2")}
             >
               <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-full", t.tone)}><t.icon className="size-5" aria-hidden /></span>
@@ -93,14 +104,14 @@ export function CompliancePage({ portal = "admin" }: { portal?: StaffPortal }) {
 
       <section className="bg-card rounded-xl border shadow-xs">
         <div className="flex flex-col flex-wrap gap-3 border-b p-4 sm:flex-row sm:items-center">
-          <FilterSelect allLabel="All clients" value={clientId} onChange={setClientId} options={clients.data ?? []} />
-          <FilterSelect allLabel="All filings" value={authority} onChange={(v) => setAuthority(v as Authority | undefined)} options={AUTHORITIES} />
-          <FilterSelect allLabel="Team and client" value={handledBy} onChange={(v) => setHandledBy(v as HandledBy | undefined)} options={[{ value: "team", label: "Our team files" }, { value: "client", label: "Client files" }]} />
+          <FilterSelect allLabel="All clients" value={clientId} onChange={filter(setClientId)} options={clients.data ?? []} />
+          <FilterSelect allLabel="All filings" value={authority} onChange={(v) => filter(setAuthority)(v as Authority | undefined)} options={AUTHORITIES} />
+          <FilterSelect allLabel="Team and client" value={handledBy} onChange={(v) => filter(setHandledBy)(v as HandledBy | undefined)} options={[{ value: "team", label: "Our team files" }, { value: "client", label: "Client files" }]} />
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} className="accent-primary size-4" /> Only mine
+            <input type="checkbox" checked={mine} onChange={(e) => filter(setMine)(e.target.checked)} className="accent-primary size-4" /> Only mine
           </label>
           <span className="text-muted-foreground text-sm sm:ml-auto">
-            {view === "open" ? "Open filings" : TILES.find((t) => t.view === view)?.label} · {items.length}
+            {view === "open" ? "Open filings" : TILES.find((t) => t.view === view)?.label} · {total}
             {s && s.unassigned > 0 && <span className="text-amber-700 dark:text-amber-400"> · {s.unassigned} need an owner</span>}
           </span>
         </div>
@@ -113,7 +124,7 @@ export function CompliancePage({ portal = "admin" }: { portal?: StaffPortal }) {
           <EmptyState title={view === "overdue" ? "Nothing overdue" : "No filings here"} description={view === "open" ? "Filings appear once clients have registrations (GST, TAN, PF…). Set them on the client's page." : undefined} />
         ) : (
           <div>
-            <div className="text-muted-foreground hidden grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_120px_120px] gap-4 border-b px-5 py-2 text-xs font-medium tracking-wide uppercase sm:grid">
+            <div className="text-muted-foreground hidden grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_140px_150px] gap-4 border-b px-5 py-2 text-xs font-medium tracking-wide uppercase sm:grid">
               <span>Filing</span><span>Owner</span><span>Due</span><span>Status</span>
             </div>
             {groups.map(({ g, rows }) => (
@@ -122,6 +133,15 @@ export function CompliancePage({ portal = "admin" }: { portal?: StaffPortal }) {
                 <ul className="divide-y border-b last:border-b-0">{rows.map((f) => <Row key={f.id} f={f} onOpen={() => setOpenId(f.id)} showClient={!clientId} />)}</ul>
               </div>
             ))}
+            {total > PAGE_SIZE && (
+              <div className="flex items-center justify-between gap-3 border-t px-5 py-3 text-sm">
+                <span className="text-muted-foreground">{(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} of {total}</span>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" disabled={page <= 1 || q.isFetching} onClick={() => setPage(page - 1)}><ChevronLeft className="size-4" /> Previous</Button>
+                  <Button variant="outline" size="sm" disabled={page * PAGE_SIZE >= total || q.isFetching} onClick={() => setPage(page + 1)}>Next <ChevronRight className="size-4" /></Button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </section>

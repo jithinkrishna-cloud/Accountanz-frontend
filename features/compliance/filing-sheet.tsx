@@ -20,7 +20,17 @@ import type { StaffPortal } from "@/types/auth";
 import { defaultRequestDue, dueText, STATUS_INFO, useFiling, useFilingActions, type FilingDetail, type FilingStatus } from "./compliance";
 
 export function FilingStatusBadge({ status, overdue }: { status: FilingStatus; overdue?: boolean }) {
-  if (overdue) return <span className="inline-flex items-center rounded-md bg-red-50 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-red-800 ring-1 ring-red-200 ring-inset dark:bg-red-500/15 dark:text-red-300 dark:ring-red-500/30">{status === "waiting_client" ? "Overdue · waiting on client" : "Overdue"}</span>;
+  if (overdue) {
+    const badge = <span className="inline-flex items-center rounded-md bg-red-50 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-red-800 ring-1 ring-red-200 ring-inset dark:bg-red-500/15 dark:text-red-300 dark:ring-red-500/30">Overdue</span>;
+    // Keep the badge short; say why it's stuck on a second line.
+    if (status !== "waiting_client" && status !== "in_progress") return badge;
+    return (
+      <span className="inline-flex flex-col items-start gap-0.5">
+        {badge}
+        <span className="text-muted-foreground text-[11px] whitespace-nowrap">{STATUS_INFO[status].label}</span>
+      </span>
+    );
+  }
   const s = STATUS_INFO[status];
   return <span className={cn("inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset", s.tone)}>{s.label}</span>;
 }
