@@ -10,6 +10,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RequestApprovalDialog } from "@/features/client-approvals/components/request-approval-dialog";
+import { ClientComplianceSection } from "@/features/compliance/client-compliance";
 import { NewThreadDialog } from "@/features/communication/components/new-thread-dialog";
 import { ScheduleMeetingDialog } from "@/features/communication/components/schedule-meeting-dialog";
 import { RequestDocumentsDialog, UploadDocumentDialog } from "@/features/documents/components/document-dialogs";
@@ -78,6 +79,7 @@ export function ClientOverviewView({ id }: { id: number }) {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          <ClientComplianceSection portal="team" clientId={id} />
           <Card title="Engagement and scope">
             {engagement ? (
               <>

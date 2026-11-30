@@ -5,6 +5,7 @@ import { ArrowLeft, Pencil, Plus, Trash2, TriangleAlert, UserPlus } from "lucide
 import Link from "next/link";
 import { useState } from "react";
 import { ClientOnboardingCard } from "@/features/onboarding/components/client-onboarding-card";
+import { ClientComplianceSection } from "@/features/compliance/client-compliance";
 import { PageHeader } from "@/components/shared/page-header";
 import { ErrorState } from "@/components/shared/states";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -172,6 +173,7 @@ export function ClientDetailView({ id }: { id: number }) {
               </>
             ) : <p className="text-muted-foreground text-sm">No stakeholders recorded yet.</p>}
           </Section>
+          <ClientComplianceSection portal="admin" clientId={client.id} />
           <Section title="Financial profile" aside={editButton(fin ? "Edit" : "Add", () => setEditingFinancial(true))}>
             {fin ? (
               <dl className="grid gap-4 sm:grid-cols-2">

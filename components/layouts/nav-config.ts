@@ -1,5 +1,6 @@
 import {
   Activity,
+  ShieldCheck,
   BookOpen,
   ChartColumn,
   Briefcase,
@@ -92,6 +93,7 @@ export const NAV: Record<Portal, NavGroup[]> = {
         { label: "Documents", href: "/admin/documents", icon: FolderOpen },
         { label: "Reviews", href: "/admin/reviews", icon: CircleCheck },
         { label: "Month-End Closing", href: "/admin/closing", icon: CalendarCheck },
+        { label: "Compliance", href: "/admin/compliance", icon: ShieldCheck },
       ],
     },
     {
@@ -159,6 +161,7 @@ export const NAV: Record<Portal, NavGroup[]> = {
       items: [
         { label: "Review Queue", href: "/team/reviews", icon: CircleCheck },
         { label: "Month-End Closing", href: "/team/closing", icon: CalendarCheck },
+        { label: "Compliance", href: "/team/compliance", icon: ShieldCheck },
       ],
     },
     {
@@ -191,6 +194,7 @@ export const NAV: Record<Portal, NavGroup[]> = {
       label: "Books & reports",
       items: [
         { label: "Tasks & Progress", href: "/app/progress", icon: ListChecks },
+        { label: "Compliance", href: "/app/compliance", icon: ShieldCheck },
         { label: "Reports", href: "/app/reports", icon: ChartColumn },
         { label: "Document Centre", href: "/app/documents", icon: FolderOpen },
       ],
