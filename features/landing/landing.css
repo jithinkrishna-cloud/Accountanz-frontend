@@ -1757,3 +1757,163 @@
     position: static;
   }
 }
+
+/* ── AI-assisted bookkeeping (landing-ai.tsx) ──
+   A five-step flow on one rail. The AI reading step and the accountant review step carry equal weight: same larger
+   node, teal for the machine, solid ink for the person. No motion here; the month-close section above already animates. */
+.lp-ai-flow {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 24px;
+  margin-bottom: 72px !important;
+}
+.lp-ai-flow::before {
+  content: "";
+  position: absolute;
+  top: 27px;
+  left: 28px;
+  right: calc((100% - 96px) / 5 - 28px);
+  height: 2px;
+  background: var(--rule);
+}
+.lp-ai-step {
+  position: relative;
+}
+.lp-ai-node {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+}
+.lp-ai-node::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: var(--sheet);
+  border: 2px solid var(--rule);
+}
+.lp-ai-node svg {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  color: var(--ink-soft);
+}
+.lp-ai-ai .lp-ai-node::before,
+.lp-ai-human .lp-ai-node::before {
+  inset: 0;
+}
+.lp-ai-ai .lp-ai-node::before {
+  background: var(--teal-wash);
+  border-color: var(--teal);
+}
+.lp-ai-ai .lp-ai-node svg {
+  color: var(--teal-dark);
+  width: 24px;
+  height: 24px;
+}
+.lp-ai-human .lp-ai-node::before {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.lp-ai-human .lp-ai-node svg {
+  color: #fff;
+  width: 24px;
+  height: 24px;
+}
+.lp-ai-who {
+  margin-top: 20px !important;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.lp-ai-ai .lp-ai-who {
+  color: var(--teal-dark);
+}
+.lp-ai-human .lp-ai-who {
+  color: var(--ink);
+}
+.lp-ai-name {
+  margin-top: 4px !important;
+  font-size: 18px;
+  line-height: 1.25;
+  font-weight: 700;
+}
+.lp-ai-what {
+  margin-top: 8px !important;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+.lp-ai-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 72px;
+  align-items: start;
+}
+.lp-ai-trust {
+  background: var(--ink);
+  color: #fff;
+  border-radius: 18px;
+  padding: 36px 32px;
+}
+.lp-ai-trustLine {
+  display: grid;
+  gap: 4px;
+  font-size: clamp(24px, 2.4vw, 30px);
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+  font-weight: 700;
+}
+.lp-ai-trustLine span:nth-child(2) {
+  color: #8fe0d2;
+}
+.lp-ai-trustText {
+  margin-top: 20px !important;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 15px;
+  line-height: 1.6;
+  color: #b9c4dc;
+}
+@media (max-width: 1080px) {
+  .lp-ai-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 48px;
+  }
+}
+@media (max-width: 960px) {
+  .lp-ai-flow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    margin-bottom: 56px !important;
+  }
+  .lp-ai-flow::before {
+    top: 28px;
+    bottom: 28px;
+    left: 27px;
+    right: auto;
+    width: 2px;
+    height: auto;
+  }
+  .lp-ai-step {
+    padding-left: 76px;
+    min-height: 56px;
+  }
+  .lp-ai-node {
+    position: absolute;
+    left: 0;
+    top: 0;
+  }
+  .lp-ai-who {
+    margin-top: 2px !important;
+  }
+}
+@media (max-width: 640px) {
+  .lp-ai-trust {
+    padding: 28px 22px;
+  }
+}

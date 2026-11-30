@@ -6,6 +6,7 @@ import { useSession } from "@/features/auth/hooks/use-session";
 import { PORTAL_HOME } from "@/lib/constants";
 import "./landing.css";
 import { LandingFooter, LandingHeader } from "./landing-chrome";
+import { LandingAi } from "./landing-ai";
 import { usePublicPackages, ROLE_NAME, type PublicPackage } from "./landing-data";
 import { LandingExplore } from "./landing-explore";
 import { LandingStory } from "./landing-story";
@@ -401,6 +402,9 @@ export function LandingPage({ fontClass }: { fontClass: string }) {
             <MonthClose />
           </div>
         </section>
+
+        {/* AI-assisted bookkeeping */}
+        <LandingAi />
 
         {/* Services */}
         <section id="services" className="lp-band">
