@@ -1,6 +1,6 @@
 import { api, type Paged } from "@/lib/api-client";
 import type { StaffPortal } from "@/types/auth";
-import type { ClientDocument, DocumentCategory, DocumentRequest, DocumentStatus, RequestStatus, StaffFolder } from "../types/document.types";
+import type { ClientDocument, DocumentCategory, DocumentRequest, DocumentStatus, Extraction, ExtractionStatus, ExtractionUpdate, RequestStatus, StaffFolder } from "../types/document.types";
 
 export interface DocumentListParams {
   q?: string;
@@ -33,7 +33,12 @@ export interface NewRequest {
 export const documentFileUrl = {
   download: (portal: StaffPortal, id: number) => `/api/${portal}/documents/${id}/file`,
   view: (portal: StaffPortal, id: number) => `/api/${portal}/documents/${id}/file?view=1`,
+  /** Verified invoice data of one client (optionally one month) as CSV. */
+  invoicesCsv: (portal: StaffPortal, clientId: number, period?: string) =>
+    `/api/${portal}/documents/extractions/export?${new URLSearchParams({ client_id: String(clientId), ...(period ? { period } : {}) })}`,
 };
+
+type ExtractionResponse = { configured: boolean; extraction: Extraction | null };
 
 export const documentService = {
   list: (portal: StaffPortal, params: DocumentListParams) => api<Paged<ClientDocument>>(`/${portal}/documents`, { query: { ...params } }),
@@ -54,5 +59,12 @@ export const documentService = {
   createFolder: (portal: StaffPortal, body: { client_id: number; parent_id: number | null; name: string }) => api<StaffFolder>(`/${portal}/documents/folders`, { method: "POST", body }),
   renameFolder: (portal: StaffPortal, id: number, name: string) => api<StaffFolder>(`/${portal}/documents/folders/${id}`, { method: "PATCH", body: { name } }),
   deleteFolder: (portal: StaffPortal, id: number) => api<void>(`/${portal}/documents/folders/${id}`, { method: "DELETE" }),
+  extraction: (portal: StaffPortal, id: number) => api<ExtractionResponse>(`/${portal}/documents/${id}/extraction`),
+  readInvoice: (portal: StaffPortal, id: number) => api<ExtractionResponse>(`/${portal}/documents/${id}/extraction/read`, { method: "POST" }),
+  updateExtraction: (portal: StaffPortal, id: number, body: ExtractionUpdate) => api<ExtractionResponse>(`/${portal}/documents/${id}/extraction`, { method: "PATCH", body }),
+  verifyExtraction: (portal: StaffPortal, id: number) => api<ExtractionResponse>(`/${portal}/documents/${id}/extraction/verify`, { method: "POST" }),
+  discardExtraction: (portal: StaffPortal, id: number) => api<ExtractionResponse>(`/${portal}/documents/${id}/extraction/discard`, { method: "POST" }),
+  extractions: (portal: StaffPortal, params: { client_id: number; period?: string; status?: ExtractionStatus }) =>
+    api<{ configured: boolean; items: Extraction[] }>(`/${portal}/documents/extractions`, { query: { ...params } }),
   moveDocument: (portal: StaffPortal, id: number, folderId: number | null) => api<ClientDocument>(`/${portal}/documents/${id}/folder`, { method: "PATCH", body: { folder_id: folderId } }),
 };

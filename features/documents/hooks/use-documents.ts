@@ -3,7 +3,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { StaffPortal } from "@/types/auth";
 import { documentService, type DocumentListParams, type NewRequest, type RequestListParams } from "../services/document-service";
-import type { DocumentCategory, DocumentStatus } from "../types/document.types";
+import type { DocumentCategory, DocumentStatus, ExtractionStatus, ExtractionUpdate } from "../types/document.types";
 
 const key = (portal: StaffPortal) => [portal, "documents"] as const;
 
@@ -58,4 +58,38 @@ export function useStaffFolderActions(portal: StaffPortal) {
 export function useCancelRequest(portal: StaffPortal) {
   const refresh = useRefresh(portal);
   return useMutation({ mutationFn: (id: number) => documentService.cancelRequest(portal, id), onSuccess: refresh });
+}
+
+// ── Invoice data (OCR) ──
+
+const reading = (s: ExtractionStatus | undefined | null) => s === "queued" || s === "processing";
+
+/** One document's invoice data. Refreshes every few seconds while the service is still reading it. */
+export const useExtraction = (portal: StaffPortal, documentId: number | null) =>
+  useQuery({
+    queryKey: [...key(portal), "extraction", documentId],
+    queryFn: () => documentService.extraction(portal, documentId!),
+    enabled: documentId !== null,
+    refetchInterval: (q) => (reading(q.state.data?.extraction?.status) ? 4000 : false),
+  });
+
+export const useExtractions = (portal: StaffPortal, params: { client_id: number; period?: string; status?: ExtractionStatus }) =>
+  useQuery({
+    queryKey: [...key(portal), "extractions", params],
+    queryFn: () => documentService.extractions(portal, params),
+    placeholderData: keepPreviousData,
+    // Quick while something is being read; otherwise every 30s so new uploads (e.g. from the client) show up.
+    refetchInterval: (q) => (q.state.data?.items.some((x) => reading(x.status)) ? 5000 : 30_000),
+  });
+
+/** Review actions on one document's invoice data; each refreshes the lists (status column, review list). */
+export function useExtractionActions(portal: StaffPortal, documentId: number) {
+  const refresh = useRefresh(portal);
+  const opts = { onSuccess: refresh };
+  return {
+    read: useMutation({ mutationFn: () => documentService.readInvoice(portal, documentId), ...opts }),
+    update: useMutation({ mutationFn: (body: ExtractionUpdate) => documentService.updateExtraction(portal, documentId, body), ...opts }),
+    verify: useMutation({ mutationFn: () => documentService.verifyExtraction(portal, documentId), ...opts }),
+    discard: useMutation({ mutationFn: () => documentService.discardExtraction(portal, documentId), ...opts }),
+  };
 }

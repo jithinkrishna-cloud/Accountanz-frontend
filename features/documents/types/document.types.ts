@@ -33,7 +33,50 @@ export interface ClientDocument {
   folder_path?: string | null;
   request_id: number | null;
   created_at: string;
+  /** Invoice reading (OCR); null = not read. */
+  extraction_status: ExtractionStatus | null;
 }
+
+export type ExtractionStatus = "queued" | "processing" | "ready" | "verified" | "failed" | "discarded";
+
+export interface ExtractionCheck {
+  level: "error" | "warning" | "info";
+  field: string | null;
+  message: string;
+}
+
+/** Invoice data read from a bill by the OCR service, as a bookkeeper reviews it. */
+export interface Extraction {
+  id: number;
+  document_id: number;
+  client_id: number;
+  status: ExtractionStatus;
+  error_message: string | null;
+  voucher_type: string | null;
+  party_name: string | null;
+  party_gstin: string | null;
+  invoice_number: string | null;
+  invoice_date: string | null;
+  taxable_amount: number | null;
+  gst_rate: number | null;
+  gst_amount: number | null;
+  total_amount: number | null;
+  suggested_ledger: string | null;
+  suggested_group: string | null;
+  /** 0-100. */
+  confidence: number | null;
+  line_items: { description?: string; quantity?: number; rate?: number; amount?: number }[] | null;
+  verified_by_name: string | null;
+  verified_at: string | null;
+  file_name: string;
+  category: DocumentCategory;
+  period: string | null;
+  mime_type: string | null;
+  updated_at: string;
+  checks: ExtractionCheck[];
+}
+
+export type ExtractionUpdate = Partial<Pick<Extraction, "voucher_type" | "party_name" | "party_gstin" | "invoice_number" | "invoice_date" | "taxable_amount" | "gst_rate" | "gst_amount" | "total_amount" | "suggested_ledger" | "suggested_group">>;
 
 /** A Document Centre folder of one client, as staff see it. Any depth: parent_id is another folder (null = top level). */
 export interface StaffFolder {

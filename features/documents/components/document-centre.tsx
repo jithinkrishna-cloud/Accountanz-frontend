@@ -29,6 +29,7 @@ import {
   type RequestStatus,
 } from "../types/document.types";
 import { RequestDocumentsDialog, UploadDocumentDialog } from "./document-dialogs";
+import { ClientInvoices, InvoiceCell, InvoiceDataSheet } from "./invoice-data";
 import { DocumentStatusCell, StaffFolderExplorer } from "./staff-folder-explorer";
 
 function Section({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
@@ -61,12 +62,15 @@ function CancelRequestButton({ portal, request }: { portal: StaffPortal; request
   );
 }
 
-const docColumns = (portal: StaffPortal, onOpen: (doc: ClientDocument) => void): Column<ClientDocument>[] => [
+/** Files the OCR service can read (PDFs and images). */
+const READABLE = /^(application\/pdf|image\/(png|jpe?g|webp))$/i;
+
+const docColumns = (portal: StaffPortal, onOpen: (doc: ClientDocument) => void, onInvoice: (doc: ClientDocument) => void): Column<ClientDocument>[] => [
   {
     key: "document",
     header: "Document",
     cell: (d) => (
-      <div className="max-w-64">
+      <div className="max-w-56">
         <button type="button" onClick={() => onOpen(d)} className="text-primary inline-flex max-w-full items-center gap-1.5 font-medium hover:underline">
           <FileText className="size-4 shrink-0" aria-hidden />
           <span className="truncate">{d.file_name}</span>
@@ -76,12 +80,24 @@ const docColumns = (portal: StaffPortal, onOpen: (doc: ClientDocument) => void):
             <Folder className="size-3 shrink-0" aria-hidden /> <span className="truncate">{d.folder_path}</span>
           </p>
         )}
+        {(d.extraction_status || READABLE.test(d.mime_type ?? "")) && (
+          <div className="mt-1 pl-5.5"><InvoiceCell status={d.extraction_status} onOpen={() => onInvoice(d)} /></div>
+        )}
       </div>
     ),
   },
   { key: "client", header: "Client", cell: (d) => d.client_name },
-  { key: "category", header: "Category", hideOnMobile: true, cell: (d) => CATEGORY_LABELS[d.category] },
-  { key: "period", header: "Period", hideOnMobile: true, cell: (d) => (d.period ? formatPeriod(d.period) : "—") },
+  {
+    key: "category",
+    header: "Category",
+    hideOnMobile: true,
+    cell: (d) => (
+      <div className="whitespace-nowrap">
+        {CATEGORY_LABELS[d.category]}
+        <span className="text-muted-foreground block text-xs">{d.period ? formatPeriod(d.period) : "No period"}</span>
+      </div>
+    ),
+  },
   {
     key: "uploaded",
     header: "Uploaded by",
@@ -159,6 +175,7 @@ export function DocumentCentre({ portal = "admin" }: { portal?: StaffPortal }) {
   const [requesting, setRequesting] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [viewing, setViewing] = useState<ClientDocument | null>(null);
+  const [invoiceDoc, setInvoiceDoc] = useState<number | null>(null);
   // The folder open in the explorer (one client selected); null = the client's top level.
   const [folder, setFolder] = useState<number | null>(null);
   const docs = useDocuments(portal, { q: docQ, client_id: clientId, category, status, page: docPage });
@@ -209,7 +226,10 @@ export function DocumentCentre({ portal = "admin" }: { portal?: StaffPortal }) {
         </Section>
 
         {clientId ? (
-          <StaffFolderExplorer key={clientId} portal={portal} clientId={Number(clientId)} current={folder} onOpen={setFolder} />
+          <>
+            <ClientInvoices key={`inv-${clientId}`} portal={portal} clientId={Number(clientId)} />
+            <StaffFolderExplorer key={clientId} portal={portal} clientId={Number(clientId)} current={folder} onOpen={setFolder} />
+          </>
         ) : (
         <>
         <Section title="Documents" subtitle="Stored privately. Only people with access to the client can open them.">
@@ -229,7 +249,7 @@ export function DocumentCentre({ portal = "admin" }: { portal?: StaffPortal }) {
             />
           </div>
           <DataTable
-            columns={docColumns(portal, setViewing)}
+            columns={docColumns(portal, setViewing, (d) => setInvoiceDoc(d.id))}
             rows={docs.data?.items}
             rowKey={(d) => d.id}
             isLoading={docs.isLoading}
@@ -245,6 +265,7 @@ export function DocumentCentre({ portal = "admin" }: { portal?: StaffPortal }) {
       </div>
       <RequestDocumentsDialog portal={portal} open={requesting} onOpenChange={setRequesting} />
       <UploadDocumentDialog portal={portal} open={uploading} onOpenChange={setUploading} />
+      <InvoiceDataSheet portal={portal} documentId={invoiceDoc} onClose={() => setInvoiceDoc(null)} />
       <DocumentViewer
         doc={viewing}
         viewUrl={(id) => documentFileUrl.view(portal, id)}
