@@ -20,9 +20,11 @@ export function SetPasswordForm({ mode }: { mode: "reset" | "invite" }) {
   const token = useSearchParams().get("token");
   const [done, setDone] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [linkInvalid, setLinkInvalid] = useState(false);
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<SetPasswordValues>({ resolver: zodResolver(setPasswordSchema) });
 
@@ -48,11 +50,21 @@ export function SetPasswordForm({ mode }: { mode: "reset" | "invite" }) {
 
   const onSubmit = async (values: SetPasswordValues) => {
     setFormError(null);
+    setLinkInvalid(false);
     try {
       const fn = mode === "invite" ? authService.acceptInvite : authService.resetPassword;
       setDone((await fn(token, values)).message);
     } catch (err) {
-      setFormError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+      if (!(err instanceof ApiError)) return setFormError("Something went wrong. Please try again.");
+      // The token has no field on this form: a malformed one (e.g. a link cut short by the mail client) or an
+      // unknown/expired one is a bad link, not something to "check in the highlighted fields".
+      if (err.fieldErrors.token) {
+        setLinkInvalid(true);
+        return setFormError("This link is invalid or has expired.");
+      }
+      const passwordError = err.fieldErrors.password?.[0];
+      if (passwordError) setError("password", { message: passwordError });
+      setFormError(err.message);
     }
   };
 
@@ -62,11 +74,14 @@ export function SetPasswordForm({ mode }: { mode: "reset" | "invite" }) {
         <Alert variant="destructive">
           <AlertDescription>
             {formError}{" "}
-            {mode === "reset" && (
-              <Link href="/forgot-password" className="font-medium underline">
-                Request a new link
-              </Link>
-            )}
+            {linkInvalid &&
+              (mode === "reset" ? (
+                <Link href="/forgot-password" className="font-medium underline">
+                  Request a new link
+                </Link>
+              ) : (
+                "Ask the person who invited you to send a new invite."
+              ))}
           </AlertDescription>
         </Alert>
       )}
