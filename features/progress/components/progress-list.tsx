@@ -43,6 +43,7 @@ export function ProgressListView() {
     { key: "clients", header: "Clients", hideOnMobile: true, cell: (p) => n(p.active_clients) },
     { key: "open", header: "Open", cell: (p) => n(p.open_tasks) },
     { key: "overdue", header: "Overdue", cell: (p) => n(p.overdue, true) },
+    { key: "filings", header: "Filings overdue", hideOnMobile: true, cell: (p) => n(p.filings_overdue, true) },
     { key: "awaiting", header: "Awaiting review", hideOnMobile: true, cell: (p) => n(p.awaiting_review) },
     { key: "to_review", header: "To review", hideOnMobile: true, cell: (p) => n(p.to_review) },
     { key: "approved", header: `Approved (${month})`, cell: (p) => n(p.approved) },

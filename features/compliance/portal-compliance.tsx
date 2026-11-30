@@ -1,6 +1,7 @@
 "use client";
 
-import { CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
+import { CheckCircle2, ChevronRight, Loader2, ShieldCheck } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -119,5 +120,40 @@ export function PortalCompliance() {
         </>
       )}
     </CompanyGate>
+  );
+}
+
+/** Dashboard card: the next deadlines and anything overdue. */
+export function UpcomingDeadlines() {
+  const q = usePortalCompliance();
+  const open = (q.data?.items ?? []).filter((f) => f.status !== "filed");
+  const overdue = open.filter((f) => f.overdue).length;
+  return (
+    <section className="bg-card rounded-xl border shadow-xs">
+      <header className="flex items-center justify-between gap-3 px-5 pt-4 pb-2">
+        <h2 className="flex items-center gap-1.5 font-medium"><ShieldCheck className="size-4" aria-hidden /> Upcoming deadlines</h2>
+        <Link href="/app/compliance" className="text-primary inline-flex items-center gap-0.5 text-sm font-medium hover:underline">All <ChevronRight className="size-4" aria-hidden /></Link>
+      </header>
+      {!q.data ? (
+        <div className="space-y-2 px-5 pb-5">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-9 w-full" />)}</div>
+      ) : open.length === 0 ? (
+        <p className="text-muted-foreground px-5 pb-5 text-sm">Nothing due in the next 90 days.</p>
+      ) : (
+        <>
+          {overdue > 0 && <p className="mx-5 mb-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-800 dark:text-red-300">{overdue} filing{overdue === 1 ? " is" : "s are"} overdue. Your team is on it.</p>}
+          <ul className="divide-y border-t">
+            {open.slice(0, 4).map((f) => (
+              <li key={f.id} className="flex items-center justify-between gap-3 px-5 py-2.5 text-sm">
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{f.rule_name} <span className="text-muted-foreground font-normal">· {f.period_label}</span></span>
+                  <span className={cn("block text-xs", f.overdue ? "text-red-700 dark:text-red-400" : "text-muted-foreground")}>{dueText(f) ?? ""} · {f.handled_by === "client" ? "you file this" : "your team files this"}</span>
+                </span>
+                <span className="text-muted-foreground shrink-0 text-xs">{formatDate(f.due_date)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }

@@ -42,7 +42,10 @@ export function AdminDashboardView() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-12">
         <KpiCard className="xl:col-span-3" loading={loading} label="Active clients" value={data?.clients.active}
           details={[{ label: "Onboarding", value: data?.clients.onboarding }, { label: "Paused", value: data?.clients.paused }]} />
-        <KpiCard className="xl:col-span-3" loading={loading} label="Clients in onboarding" value={data?.clients.onboarding} details={[{ label: "Active", value: data?.clients.active }]} />
+        <Link href="/admin/compliance" className="rounded-xl focus-visible:ring-2 focus-visible:outline-none xl:col-span-3">
+          <KpiCard className="hover:border-primary/40 h-full transition-colors" loading={loading} label="Overdue filings" value={data?.compliance.overdue}
+            details={[{ label: "Due in 7 days", value: data?.compliance.week }, { label: "Waiting on client", value: data?.compliance.waiting }]} />
+        </Link>
         <KpiCard className="xl:col-span-3" loading={loading} label="Active engagements" value={data?.engagements.active}
           details={[{ label: "Draft", value: data?.engagements.draft }, { label: "Sent", value: data?.engagements.sent }]} />
         <KpiCard className="xl:col-span-3" loading={loading} label="Overdue tasks" value={data?.tasks.overdue}

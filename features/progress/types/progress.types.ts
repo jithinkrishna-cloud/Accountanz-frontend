@@ -16,6 +16,8 @@ export interface ProgressSummary {
   /** Share of the month's reviews that were approvals; null when nothing was reviewed. */
   approval_rate: number | null;
   hours: number;
+  /** Compliance filings this person owns that are past due. */
+  filings_overdue: number;
 }
 
 export interface ProgressList {
@@ -57,6 +59,9 @@ export interface FirmClient {
   overdue: number;
   awaiting_review: number;
   closing_status: "open" | "ready" | "closed";
+  /** Compliance filings past due / due in the next 7 days. */
+  filings_overdue: number;
+  filings_week: number;
   team: { user_id: number; full_name: string; team_role: string }[];
 }
 
@@ -78,6 +83,7 @@ export interface FirmProgress {
     active_clients: number;
     open_tasks: number;
     overdue: number;
+    filings_overdue: number;
     awaiting_review: number;
     awaiting_over_two_days: number;
     period_total: number;

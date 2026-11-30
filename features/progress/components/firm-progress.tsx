@@ -72,7 +72,7 @@ export function FirmProgressView() {
     return (data?.clients ?? []).filter(
       (c: FirmClient) =>
         (!term || c.client_name.toLowerCase().includes(term) || c.team.some((m) => m.full_name.toLowerCase().includes(term))) &&
-        (!attention || c.overdue > 0 || c.awaiting_review > 0),
+        (!attention || c.overdue > 0 || c.awaiting_review > 0 || c.filings_overdue > 0),
     );
   }, [data, q, attention]);
 
@@ -156,7 +156,7 @@ export function FirmProgressView() {
         }
       >
         {clients.length === 0 ? (
-          <EmptyState title={q || attention ? "No clients match" : "No clients yet"} description={attention ? "Nothing is overdue or waiting for review." : undefined} />
+          <EmptyState title={q || attention ? "No clients match" : "No clients yet"} description={attention ? "Nothing is overdue, waiting for review or past a filing deadline." : undefined} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -168,6 +168,7 @@ export function FirmProgressView() {
                   <th className="px-3 py-3 text-right font-medium">Open</th>
                   <th className="px-3 py-3 text-right font-medium">Overdue</th>
                   <th className="px-3 py-3 text-right font-medium">Awaiting review</th>
+                  <th className="px-3 py-3 text-right font-medium" title="Compliance filings past due (due in the next 7 days)">Filings overdue</th>
                   <th className="px-5 py-3 font-medium">Month-end</th>
                 </tr>
               </thead>
@@ -199,6 +200,10 @@ export function FirmProgressView() {
                     <td className="px-3 py-3 text-right"><Num v={c.open_tasks} /></td>
                     <td className="px-3 py-3 text-right"><Num v={c.overdue} warn /></td>
                     <td className="px-3 py-3 text-right"><Num v={c.awaiting_review} /></td>
+                    <td className="px-3 py-3 text-right">
+                      <Link href="/admin/compliance" className="hover:underline"><Num v={c.filings_overdue} warn /></Link>
+                      {c.filings_week > 0 && <span className="text-muted-foreground block text-[11px] whitespace-nowrap">{c.filings_week} due this week</span>}
+                    </td>
                     <td className="px-5 py-3"><StatusBadge status={c.closing_status} /></td>
                   </tr>
                 ))}
@@ -230,6 +235,7 @@ export function FirmProgressView() {
                   <th className="px-3 py-3 text-right font-medium">Open</th>
                   <th className="px-3 py-3 text-right font-medium">Overdue</th>
                   <th className="px-3 py-3 text-right font-medium">Awaiting review</th>
+                  <th className="px-3 py-3 text-right font-medium" title="Compliance filings past due (due in the next 7 days)">Filings overdue</th>
                   <th className="px-5 py-3 text-right font-medium">Approved ({month})</th>
                 </tr>
               </thead>

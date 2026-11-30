@@ -26,6 +26,7 @@ import {
 import type { PortalCompany, PortalTask } from "../types/client-portal.types";
 import { isLate, monthPercent, ProgressRing, shortDate, STAGE_OF, STAGES, StageIcon, StagePill } from "./client-progress";
 import { ProposalCard } from "./client-proposal";
+import { UpcomingDeadlines } from "@/features/compliance/portal-compliance";
 import { CompanyGate } from "./company-gate";
 import { ROLE_INFO } from "./portal-ui";
 
@@ -382,6 +383,7 @@ function Body() {
           </div>
           <div className="grid gap-4">
             <NeedsYou />
+            <UpcomingDeadlines />
             <YourTeam />
             <NextMeeting title={d.next_meeting_title} at={d.next_meeting_at} />
             <RecentMessages />

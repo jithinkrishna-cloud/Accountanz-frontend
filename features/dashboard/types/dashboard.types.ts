@@ -10,4 +10,6 @@ export interface AdminDashboard {
   behindOnClosing: { client_id: number; client_name: string; approved: number; total: number }[];
   closingCheckActive: boolean;
   latestAudit: AuditLog[];
+  /** Compliance filings across all clients. */
+  compliance: { overdue: number; week: number; waiting: number; unassigned: number; filed_month: number };
 }
