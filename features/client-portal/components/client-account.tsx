@@ -15,6 +15,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -77,22 +78,67 @@ const PAYMENT_RESULT: Record<string, { title: string; text: string; bad?: boolea
   invalid: { title: "We couldn't confirm that payment", text: "If money left your account, message your Accountanz team with the transaction reference and we'll sort it out.", bad: true },
 };
 
-/** Shown after Easebuzz sends the payer back (?payment=…); dismissing it clears the query string. */
-function PaymentResultBanner({ onShown }: { onShown: () => void }) {
+/** The success popup: what was paid, for which invoice, and Easebuzz's reference for the transaction. */
+function PaymentSuccessDialog({ billing, invoiceId, onClose }: { billing: PortalBilling; invoiceId: number | null; onClose: () => void }) {
+  const invoice = billing.invoices.find((i) => i.id === invoiceId);
+  // The newest online payment on that invoice is the one just made.
+  const payment = invoice ? billing.payments.find((p) => p.invoice_number === invoice.invoice_number && p.method === "easebuzz") : undefined;
+  const rows = [
+    { label: "Invoice", value: invoice?.invoice_number, mono: true },
+    { label: "Paid on", value: payment ? formatDate(payment.paid_date) : undefined },
+    { label: "Transaction reference", value: payment?.reference ?? undefined, mono: true },
+  ].filter((r) => r.value);
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader className="items-center text-center">
+          <span className="mb-2 grid size-14 place-items-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" aria-hidden>
+            <CircleCheck className="size-8" />
+          </span>
+          <DialogTitle className="text-xl">Payment successful</DialogTitle>
+          <DialogDescription>Thank you. The payment has been recorded against your invoice.</DialogDescription>
+        </DialogHeader>
+        {payment && <p className="text-center text-3xl font-semibold tabular-nums">{formatINR(payment.amount, true)}</p>}
+        {rows.length > 0 && (
+          <dl className="divide-y rounded-lg border text-sm">
+            {rows.map((r) => (
+              <div key={r.label} className="flex items-center justify-between gap-4 px-4 py-2.5">
+                <dt className="text-muted-foreground">{r.label}</dt>
+                <dd className={cn("text-right font-medium break-all", r.mono && "font-mono text-xs")}>{r.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        <DialogFooter>
+          <Button className="w-full" onClick={onClose}>Done</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * Shown after Easebuzz sends the payer back (?payment=…&invoice=…): a popup for a successful payment, a banner for
+ * anything else. Closing either clears the query string, so a refresh doesn't show it again.
+ */
+function PaymentResultBanner({ billing, onShown }: { billing: PortalBilling; onShown: () => void }) {
   const params = useSearchParams();
   const router = useRouter();
-  const result = PAYMENT_RESULT[params.get("payment") ?? ""];
+  const outcome = params.get("payment") ?? "";
+  const result = PAYMENT_RESULT[outcome];
   useEffect(() => {
     if (result) onShown();
   }, [result, onShown]);
   if (!result) return null;
+  const clear = () => router.replace("/app/billing");
+  if (outcome === "success") return <PaymentSuccessDialog billing={billing} invoiceId={Number(params.get("invoice")) || null} onClose={clear} />;
   return (
     <Alert variant={result.bad ? "destructive" : "default"} className="mb-6">
       {result.bad ? <CircleAlert /> : <CircleCheck />}
       <AlertTitle>{result.title}</AlertTitle>
       <AlertDescription>{result.text}</AlertDescription>
       <AlertAction>
-        <Button variant="ghost" size="sm" onClick={() => router.replace("/app/billing")}>Dismiss</Button>
+        <Button variant="ghost" size="sm" onClick={clear}>Dismiss</Button>
       </AlertAction>
     </Alert>
   );
@@ -111,7 +157,7 @@ function BillingBody() {
   return (
     <>
       <PageHeader title="Service & Billing" description="Your package, invoices and payments in one place." />
-      <PaymentResultBanner onShown={refresh} />
+      <PaymentResultBanner billing={data} onShown={refresh} />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Your package">
           {data.package ? (
