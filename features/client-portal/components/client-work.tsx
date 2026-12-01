@@ -524,9 +524,9 @@ function MeetingsBody({ company }: { company: PortalCompany }) {
                         </p>
                         {m.attendees && <p className="text-muted-foreground text-xs">Attendees: {m.attendees}</p>}
                       </div>
-                      {upcoming && m.meeting_link ? (
-                        <Button asChild size="sm">
-                          <a href={m.meeting_link} target="_blank" rel="noopener noreferrer">
+                      {upcoming ? (
+                        <Button asChild size="sm" variant="outline">
+                          <a href={m.meeting_link?.startsWith("/join/") ? m.meeting_link : `/app/meetings/${m.id}/room`}>
                             <Video className="size-4" /> Join
                           </a>
                         </Button>

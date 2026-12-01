@@ -140,9 +140,9 @@ export function StaffMeetings({ portal }: { portal: StaffPortal }) {
       header: "",
       cell: (m) => (
         <div className="flex justify-end gap-1">
-          {m.meeting_link && when === "upcoming" && (
+          {when === "upcoming" && (
             <Button variant="outline" size="sm" asChild>
-              <a href={m.meeting_link} target="_blank" rel="noopener noreferrer"><ExternalLink className="size-4" /> Join</a>
+              <a href={m.meeting_link ?? `/${portal}/meetings/${m.id}/room`} target={m.meeting_link ? "_blank" : undefined} rel={m.meeting_link ? "noopener noreferrer" : undefined}><ExternalLink className="size-4" /> Join</a>
             </Button>
           )}
           {when === "upcoming" && (m.organiser_id === me?.id || portal === "admin") && parseUtc(m.starts_at) > new Date() && <CancelButton portal={portal} meeting={m} />}
