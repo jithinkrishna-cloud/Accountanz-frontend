@@ -1,4 +1,4 @@
-import type { MentionPerson } from "@/components/shared/mention-textarea";
+import type { MentionPerson, TaskRefItem } from "@/components/shared/mention-textarea";
 import { api } from "@/lib/api-client";
 import type {
   NotificationPrefs,
@@ -81,10 +81,12 @@ export const clientPortalService = {
     api<void>(`/app/approvals/${id}/decision`, { method: "POST", body: { decision, comment: comment || null } }),
   threads: () => items<PortalThread>("/app/messages"),
   thread: (id: number) => api<PortalThreadDetail>(`/app/messages/${id}`),
-  startThread: (subject: string, body: string, mentions: number[] = []) => api<PortalThreadDetail>("/app/messages", { method: "POST", body: { subject, body, mentions } }),
-  reply: (id: number, body: string, mentions: number[] = []) => api<PortalThreadDetail>(`/app/messages/${id}`, { method: "POST", body: { body, mentions } }),
-  editMessage: (id: number, messageId: number, body: string, mentions: number[] = []) => api<PortalThreadDetail>(`/app/messages/${id}/${messageId}`, { method: "PATCH", body: { body, mentions } }),
+  startThread: (subject: string, body: string, mentions: number[] = [], tasks: number[] = []) => api<PortalThreadDetail>("/app/messages", { method: "POST", body: { subject, body, mentions, tasks } }),
+  reply: (id: number, body: string, mentions: number[] = [], tasks: number[] = []) => api<PortalThreadDetail>(`/app/messages/${id}`, { method: "POST", body: { body, mentions, tasks } }),
+  editMessage: (id: number, messageId: number, body: string, mentions: number[] = [], tasks: number[] = []) =>
+    api<PortalThreadDetail>(`/app/messages/${id}/${messageId}`, { method: "PATCH", body: { body, mentions, tasks } }),
   mentionable: () => items<MentionPerson>("/app/messages/mentionable"),
+  taskRefs: () => items<TaskRefItem>("/app/messages/task-refs"),
   meetings: () => items<PortalMeeting>("/app/meetings"),
   meetingRequests: () => items<PortalMeetingRequest>("/app/meeting-requests"),
   requestMeeting: (body: { topic: string; notes: string | null; preferred_times: string[]; duration_minutes: number }) =>

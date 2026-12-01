@@ -2,7 +2,7 @@
 
 import { Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
-import { MentionTextarea, mentionIdsIn, type MentionPerson } from "@/components/shared/mention-textarea";
+import { MentionTextarea, mentionIdsIn, taskIdsIn, type MentionPerson, type TaskRefItem } from "@/components/shared/mention-textarea";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { Button } from "@/components/ui/button";
 import { applyApiError } from "@/lib/form-errors";
@@ -46,14 +46,22 @@ export function EditMessageButton({ secondsLeft, onEdit, onDark }: { secondsLeft
 export function MessageEditor({
   initial,
   people,
+  tasks = [],
+  initialTasks = [],
+  clientView,
   pending,
   onSave,
   onCancel,
 }: {
   initial: string;
   people: MentionPerson[];
+  /** Tasks that can be #referenced in this conversation. */
+  tasks?: TaskRefItem[];
+  /** Tasks the message already references, kept if their "#…" text is left in. */
+  initialTasks?: TaskRefItem[];
+  clientView?: boolean;
   pending: boolean;
-  onSave: (body: string, mentions: number[]) => Promise<unknown>;
+  onSave: (body: string, mentions: number[], tasks: number[]) => Promise<unknown>;
   onCancel: () => void;
 }) {
   const [body, setBody] = useState(initial);
@@ -63,7 +71,8 @@ export function MessageEditor({
     if (!text) return setError("Write a message");
     if (text === initial.trim()) return onCancel();
     try {
-      await onSave(text, mentionIdsIn(text, people));
+      const known = [...tasks, ...initialTasks.filter((t) => !tasks.some((x) => x.id === t.id))];
+      await onSave(text, mentionIdsIn(text, people), taskIdsIn(text, known));
       onCancel();
     } catch (err) {
       setError(applyApiError(err));
@@ -71,7 +80,7 @@ export function MessageEditor({
   };
   return (
     <div className="bg-card text-card-foreground grid gap-2 rounded-lg p-2" onKeyDown={(e) => e.key === "Escape" && onCancel()}>
-      <MentionTextarea aria-label="Edit message" rows={2} autoFocus value={body} onChange={(v) => { setBody(v); setError(null); }} people={people} onSubmit={() => void save()} aria-invalid={!!error} />
+      <MentionTextarea aria-label="Edit message" rows={2} autoFocus value={body} onChange={(v) => { setBody(v); setError(null); }} people={people} tasks={tasks} clientView={clientView} onSubmit={() => void save()} aria-invalid={!!error} />
       <div className="flex items-center justify-end gap-2">
         {error && <p className="text-destructive mr-auto text-xs" role="alert">{error}</p>}
         <Button type="button" size="sm" variant="ghost" onClick={onCancel}>Cancel</Button>

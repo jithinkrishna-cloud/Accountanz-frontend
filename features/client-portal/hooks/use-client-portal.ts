@@ -121,11 +121,13 @@ export function useDecideApproval() {
 }
 
 export const usePortalMentionable = () => useQuery({ queryKey: K("mentionable"), queryFn: s.mentionable, staleTime: 5 * 60_000 });
+/** The client's own tasks they can #reference in a message. */
+export const usePortalTaskRefs = () => useQuery({ queryKey: K("task-refs"), queryFn: s.taskRefs, staleTime: 60_000 });
 
 export function useStartThread() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ subject, body, mentions }: { subject: string; body: string; mentions?: number[] }) => s.startThread(subject, body, mentions),
+    mutationFn: ({ subject, body, mentions, tasks }: { subject: string; body: string; mentions?: number[]; tasks?: number[] }) => s.startThread(subject, body, mentions, tasks),
     onSuccess: (t) => {
       qc.setQueryData(K("messages", t.id), t);
       void qc.invalidateQueries({ queryKey: K("messages") });
@@ -136,7 +138,7 @@ export function useStartThread() {
 export function useReply(threadId: number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ body, mentions }: { body: string; mentions?: number[] }) => s.reply(threadId, body, mentions),
+    mutationFn: ({ body, mentions, tasks }: { body: string; mentions?: number[]; tasks?: number[] }) => s.reply(threadId, body, mentions, tasks),
     onSuccess: (t) => {
       qc.setQueryData(K("messages", t.id), t);
       void qc.invalidateQueries({ queryKey: K("messages") });
@@ -148,7 +150,7 @@ export function useReply(threadId: number) {
 export function useEditMessage(threadId: number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ messageId, body, mentions }: { messageId: number; body: string; mentions?: number[] }) => s.editMessage(threadId, messageId, body, mentions),
+    mutationFn: ({ messageId, body, mentions, tasks }: { messageId: number; body: string; mentions?: number[]; tasks?: number[] }) => s.editMessage(threadId, messageId, body, mentions, tasks),
     onSuccess: (t) => {
       qc.setQueryData(K("messages", t.id), t);
       void qc.invalidateQueries({ queryKey: K("messages") });

@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { FormField } from "@/components/shared/form-field";
-import { MentionText, MentionTextarea, mentionIdsIn, type MentionPerson } from "@/components/shared/mention-textarea";
+import { MentionText, MentionTextarea, mentionIdsIn, taskIdsIn, type MentionPerson, type TaskChipAction, type TaskRefItem } from "@/components/shared/mention-textarea";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState, ErrorState } from "@/components/shared/states";
 import { SubmitButton } from "@/components/shared/submit-button";
@@ -18,8 +18,11 @@ import { applyApiError } from "@/lib/form-errors";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { EditMessageButton, MessageEditor } from "@/components/shared/message-edit";
-import { useEditMessage, usePortalMentionable, usePortalThread, usePortalThreads, useReply, useStartThread } from "../hooks/use-client-portal";
+import { useEditMessage, usePortalMentionable, usePortalTaskRefs, usePortalThread, usePortalThreads, useReply, useStartThread } from "../hooks/use-client-portal";
 import { CompanyGate } from "./company-gate";
+
+/** A #task chip opens the job's own page in the portal. */
+const openTaskPage: TaskChipAction = (t) => ({ href: `/app/progress/${t.id}` });
 
 /** Opening values for a new message, e.g. from "Message Arun" on a job (?to=<user id>&subject=…). */
 interface Draft {
@@ -27,7 +30,7 @@ interface Draft {
   body: string;
 }
 
-function NewThreadDialog({ draft, people, onClose, onCreated }: { draft: Draft; people: MentionPerson[]; onClose: () => void; onCreated: (id: number) => void }) {
+function NewThreadDialog({ draft, people, tasks, onClose, onCreated }: { draft: Draft; people: MentionPerson[]; tasks: TaskRefItem[]; onClose: () => void; onCreated: (id: number) => void }) {
   const start = useStartThread();
   const [subject, setSubject] = useState(draft.subject);
   const [body, setBody] = useState(draft.body);
@@ -37,7 +40,7 @@ function NewThreadDialog({ draft, people, onClose, onCreated }: { draft: Draft; 
     if (!body.trim()) return setError("Write a message");
     try {
       const mentions = mentionIdsIn(body, people);
-      const t = await start.mutateAsync({ subject, body, mentions });
+      const t = await start.mutateAsync({ subject, body, mentions, tasks: taskIdsIn(body, tasks) });
       toast.success(mentions.length ? "Message sent. The people you mentioned have been emailed." : "Message sent to your accounting team");
       onCreated(t.id);
       onClose();
@@ -50,12 +53,12 @@ function NewThreadDialog({ draft, people, onClose, onCreated }: { draft: Draft; 
       <DialogContent>
         <DialogHeader>
           <DialogTitle>New message</DialogTitle>
-          <DialogDescription>Your whole accounting team can see it. Type @ to mention someone so they&apos;re notified directly.</DialogDescription>
+          <DialogDescription>Your whole accounting team can see it. Type @ to mention someone so they&apos;re notified directly, or # to link one of your jobs.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
           <FormField id="subject" label="Subject"><Input id="subject" value={subject} onChange={(e) => setSubject(e.target.value)} /></FormField>
           <FormField id="body" label="Message" error={error ?? undefined}>
-            <MentionTextarea id="body" rows={5} value={body} onChange={setBody} people={people} autoFocus={!!draft.body} />
+            <MentionTextarea id="body" rows={5} value={body} onChange={setBody} people={people} tasks={tasks} clientView autoFocus={!!draft.body} />
           </FormField>
         </div>
         <DialogFooter>
@@ -67,7 +70,7 @@ function NewThreadDialog({ draft, people, onClose, onCreated }: { draft: Draft; 
   );
 }
 
-function Conversation({ id, people, meId }: { id: number; people: MentionPerson[]; meId?: number }) {
+function Conversation({ id, people, tasks, meId }: { id: number; people: MentionPerson[]; tasks: TaskRefItem[]; meId?: number }) {
   const { data, isLoading, error, refetch } = usePortalThread(id);
   const reply = useReply(id);
   const edit = useEditMessage(id);
@@ -78,7 +81,7 @@ function Conversation({ id, people, meId }: { id: number; people: MentionPerson[
   const send = async () => {
     if (!body.trim()) return;
     try {
-      await reply.mutateAsync({ body, mentions: mentionIdsIn(body, people) });
+      await reply.mutateAsync({ body, mentions: mentionIdsIn(body, people), tasks: taskIdsIn(body, tasks) });
       setBody("");
     } catch (err) {
       applyApiError(err);
@@ -97,12 +100,15 @@ function Conversation({ id, people, meId }: { id: number; people: MentionPerson[
                 <MessageEditor
                   initial={m.body}
                   people={people}
+                  tasks={tasks}
+                  initialTasks={m.tasks}
+                  clientView
                   pending={edit.isPending}
-                  onSave={(text, mentions) => edit.mutateAsync({ messageId: m.id, body: text, mentions })}
+                  onSave={(text, mentions, taskIds) => edit.mutateAsync({ messageId: m.id, body: text, mentions, tasks: taskIds })}
                   onCancel={() => setEditingId(null)}
                 />
               ) : (
-                <p className="whitespace-pre-line"><MentionText body={m.body} mentions={m.mentions} onDark={m.from_client} /></p>
+                <p className="whitespace-pre-line"><MentionText body={m.body} mentions={m.mentions} tasks={m.tasks} taskAction={openTaskPage} clientView onDark={m.from_client} /></p>
               )}
               <p className={cn("mt-1 flex flex-wrap items-center gap-x-2 text-[11px]", m.from_client ? "text-primary-foreground/80" : "text-muted-foreground")}>
                 <span>{m.author ?? "—"} · {formatDate(m.created_at, true)}{m.edited_at && <span title={`Edited ${formatDate(m.edited_at, true)}`}> · edited</span>}</span>
@@ -114,7 +120,7 @@ function Conversation({ id, people, meId }: { id: number; people: MentionPerson[
       </ol>
       <form className="flex items-end gap-2 border-t p-3" onSubmit={(e) => { e.preventDefault(); void send(); }}>
         <div className="flex-1">
-          <MentionTextarea aria-label="Reply" placeholder="Write a reply… (type @ to mention someone)" rows={1} className="min-h-10 resize-none" value={body} onChange={setBody} people={people} onSubmit={() => void send()} />
+          <MentionTextarea aria-label="Reply" placeholder="Write a reply… (type @ to mention someone, # to link a job)" rows={1} className="min-h-10 resize-none" value={body} onChange={setBody} people={people} tasks={tasks} clientView onSubmit={() => void send()} />
         </div>
         <SubmitButton pending={reply.isPending} disabled={!body.trim()} aria-label="Send"><Send className="size-4" /></SubmitButton>
       </form>
@@ -127,6 +133,7 @@ function MessagesBody() {
   const mentionable = usePortalMentionable();
   const { data: me } = useSession();
   const people = mentionable.data ?? [];
+  const tasks = usePortalTaskRefs().data ?? [];
   const params = useSearchParams();
   const router = useRouter();
   const [openId, setOpenId] = useState<number | null>(null);
@@ -178,10 +185,10 @@ function MessagesBody() {
               </li>
             ))}
           </ul>
-          {selected && <Conversation key={selected} id={selected} people={people} meId={me?.id} />}
+          {selected && <Conversation key={selected} id={selected} people={people} tasks={tasks} meId={me?.id} />}
         </div>
       )}
-      {draft && <NewThreadDialog draft={draft} people={people} onClose={closeDraft} onCreated={setOpenId} />}
+      {draft && <NewThreadDialog draft={draft} people={people} tasks={tasks} onClose={closeDraft} onCreated={setOpenId} />}
     </>
   );
 }

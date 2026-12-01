@@ -1,5 +1,5 @@
 import {
-  Activity,
+  Gauge,
   ShieldCheck,
   BookOpen,
   ChartColumn,
@@ -31,7 +31,7 @@ import {
   Users,
   Wallet,
   ListTodo,
-  TrendingUp,
+  UserRoundCheck,
 } from "lucide-react";
 import type { Portal } from "@/types/auth";
 
@@ -69,8 +69,8 @@ export const NAV: Record<Portal, NavGroup[]> = {
       // How the firm is doing: progress by client, by person, and the numbers over time.
       label: "Insights",
       items: [
-        { label: "Client Progress", href: "/admin/firm-progress", icon: Activity },
-        { label: "Individual Progress", href: "/admin/progress", icon: TrendingUp },
+        { label: "Client Progress", href: "/admin/firm-progress", icon: Gauge },
+        { label: "Individual Progress", href: "/admin/progress", icon: UserRoundCheck },
         { label: "Analytics", href: "/admin/analytics", icon: ChartColumn },
       ],
     },

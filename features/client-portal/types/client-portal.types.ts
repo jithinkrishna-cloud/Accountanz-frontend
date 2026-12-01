@@ -1,3 +1,4 @@
+import type { TaskRefItem } from "@/components/shared/mention-textarea";
 import type { BusinessType, CompanyFinancialProfile, CompanyStakeholder, CompanyTaxDetails } from "@/features/clients/types/client.types";
 import type { OnboardingServiceRequirements } from "@/features/onboarding/types/onboarding.types";
 
@@ -193,7 +194,7 @@ export interface PortalThreadDetail {
   id: number;
   subject: string | null;
   /** edit_seconds_left: how long the author can still edit it (0 once the window has closed). */
-  messages: { id: number; body: string; created_at: string; edited_at: string | null; edit_seconds_left: number; author: string | null; author_id: number | null; from_client: boolean; mentions: { user_id: number; full_name: string }[] }[];
+  messages: { id: number; body: string; created_at: string; edited_at: string | null; edit_seconds_left: number; author: string | null; author_id: number | null; from_client: boolean; mentions: { user_id: number; full_name: string }[]; tasks: TaskRefItem[] }[];
 }
 
 export interface PortalMeeting {

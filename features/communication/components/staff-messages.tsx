@@ -5,7 +5,7 @@ import { useState } from "react";
 import { FilterSelect } from "@/components/shared/filter-select";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState, ErrorState } from "@/components/shared/states";
-import { MentionText, MentionTextarea, mentionIdsIn } from "@/components/shared/mention-textarea";
+import { MentionText, MentionTextarea, mentionIdsIn, taskIdsIn } from "@/components/shared/mention-textarea";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,7 +16,8 @@ import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { StaffPortal } from "@/types/auth";
 import { EditMessageButton, MessageEditor } from "@/components/shared/message-edit";
-import { useEditMessage, useMentionable, useReply, useThread, useThreads } from "../hooks/use-communication";
+import { TaskDetailSheet } from "@/features/tasks/components/task-detail-sheet";
+import { useEditMessage, useMentionable, useReply, useTaskRefs, useThread, useThreads } from "../hooks/use-communication";
 import type { Thread, ThreadVisibility } from "../types/communication.types";
 import { NewThreadDialog } from "./new-thread-dialog";
 
@@ -54,6 +55,10 @@ function Conversation({ portal, threadId, onBack }: { portal: StaffPortal; threa
   const [editingId, setEditingId] = useState<number | null>(null);
   const mentionable = useMentionable(portal, t?.client_id ?? null, t?.visibility ?? "client");
   const people = mentionable.data ?? [];
+  const taskRefs = useTaskRefs(portal, t?.client_id ?? null, t?.visibility ?? "client");
+  const tasks = taskRefs.data ?? [];
+  // A #task chip opens that task's panel right here.
+  const [openTask, setOpenTask] = useState<number | null>(null);
   const [body, setBody] = useState("");
   const [err, setErr] = useState<string | null>(null);
 
@@ -61,7 +66,7 @@ function Conversation({ portal, threadId, onBack }: { portal: StaffPortal; threa
     e.preventDefault();
     if (!body.trim()) return setErr("Write a message");
     try {
-      await reply.mutateAsync({ body: body.trim(), mentions: mentionIdsIn(body, people) });
+      await reply.mutateAsync({ body: body.trim(), mentions: mentionIdsIn(body, people), tasks: taskIdsIn(body, tasks) });
       setBody("");
       setErr(null);
     } catch (e2) {
@@ -98,13 +103,17 @@ function Conversation({ portal, threadId, onBack }: { portal: StaffPortal; threa
                     <MessageEditor
                       initial={m.body}
                       people={people}
+                      tasks={tasks}
+                      initialTasks={m.tasks}
                       pending={edit.isPending}
-                      onSave={(text, mentions) => edit.mutateAsync({ messageId: m.id, body: text, mentions })}
+                      onSave={(text, mentions, taskIds) => edit.mutateAsync({ messageId: m.id, body: text, mentions, tasks: taskIds })}
                       onCancel={() => setEditingId(null)}
                     />
                   </div>
                 ) : (
-                  <p className="mt-0.5 whitespace-pre-wrap break-words"><MentionText body={m.body} mentions={m.mentions} onDark={onDark} /></p>
+                  <p className="mt-0.5 whitespace-pre-wrap break-words">
+                    <MentionText body={m.body} mentions={m.mentions} tasks={m.tasks} taskAction={(task) => ({ onClick: () => setOpenTask(task.id) })} onDark={onDark} />
+                  </p>
                 )}
                 <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px]">
                   <span className="opacity-70">{formatDate(m.created_at, true)}{m.edited_at && <span title={`Edited ${formatDate(m.edited_at, true)}`}> · edited</span>}</span>
@@ -117,12 +126,22 @@ function Conversation({ portal, threadId, onBack }: { portal: StaffPortal; threa
       </ol>
       <form onSubmit={send} className="border-t p-4" noValidate>
         <label htmlFor="reply" className="sr-only">Reply</label>
-        <MentionTextarea id="reply" rows={3} value={body} onChange={setBody} people={people} placeholder={`${internal ? "Add an internal note…" : "Reply to the client…"} Type @ to mention someone.`} aria-invalid={!!err} />
+        <MentionTextarea
+          id="reply"
+          rows={3}
+          value={body}
+          onChange={setBody}
+          people={people}
+          tasks={tasks}
+          placeholder={`${internal ? "Add an internal note…" : "Reply to the client…"} Type @ to mention someone or # to link a task.`}
+          aria-invalid={!!err}
+        />
         <div className="mt-2 flex items-center justify-between gap-3">
           <p className="text-destructive text-xs">{err}</p>
           <SubmitButton size="sm" pending={reply.isPending}><Send className="size-4" /> {internal ? "Post note" : "Send reply"}</SubmitButton>
         </div>
       </form>
+      <TaskDetailSheet portal={portal} taskId={openTask} onClose={() => setOpenTask(null)} />
     </div>
   );
 }

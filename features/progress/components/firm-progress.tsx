@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, TrendingUp } from "lucide-react";
+import { ArrowRight, UserRoundCheck } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 import { KpiCard } from "@/components/shared/kpi-card";
@@ -84,7 +84,7 @@ export function FirmProgressView() {
         <div className="flex flex-wrap items-center gap-2">
           {data && <PeriodSelect value={data.period} periods={data.periods} onChange={setMonth} />}
           <Button variant="outline" asChild>
-            <Link href="/admin/progress"><TrendingUp className="size-4" aria-hidden /> Individual Progress</Link>
+            <Link href="/admin/progress"><UserRoundCheck className="size-4" aria-hidden /> Individual Progress</Link>
           </Button>
         </div>
       }

@@ -1,3 +1,5 @@
+import type { TaskRefItem } from "@/components/shared/mention-textarea";
+
 export type ThreadVisibility = "client" | "internal";
 
 export interface Thread {
@@ -28,6 +30,8 @@ export interface Message {
   author_id: number | null;
   from_client: 0 | 1;
   mentions: { user_id: number; full_name: string }[];
+  /** Tasks the message #references. */
+  tasks: TaskRefItem[];
 }
 
 export interface ThreadDetail extends Thread {

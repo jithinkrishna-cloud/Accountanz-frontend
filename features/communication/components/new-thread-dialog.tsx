@@ -5,7 +5,7 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { FormField } from "@/components/shared/form-field";
-import { MentionTextarea, mentionIdsIn } from "@/components/shared/mention-textarea";
+import { MentionTextarea, mentionIdsIn, taskIdsIn } from "@/components/shared/mention-textarea";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ClientPicker } from "@/features/workspace/components/client-picker";
 import { applyApiError } from "@/lib/form-errors";
 import type { StaffPortal } from "@/types/auth";
-import { useMentionable, useStartThread } from "../hooks/use-communication";
+import { useMentionable, useStartThread, useTaskRefs } from "../hooks/use-communication";
 import type { ThreadVisibility } from "../types/communication.types";
 
 const schema = z.object({
@@ -34,9 +34,10 @@ function ThreadForm({ portal, clientId, visibility, onDone }: { portal: StaffPor
   const vis = useWatch({ control, name: "visibility" });
   const chosenClient = useWatch({ control, name: "client_id" });
   const people = useMentionable(portal, chosenClient ? Number(chosenClient) : null, vis).data ?? [];
+  const tasks = useTaskRefs(portal, chosenClient ? Number(chosenClient) : null, vis).data ?? [];
   const onSubmit = handleSubmit(async (v) => {
     try {
-      const t = await start.mutateAsync({ client_id: Number(v.client_id), visibility: v.visibility, subject: v.subject, body: v.body, mentions: mentionIdsIn(v.body, people) });
+      const t = await start.mutateAsync({ client_id: Number(v.client_id), visibility: v.visibility, subject: v.subject, body: v.body, mentions: mentionIdsIn(v.body, people), tasks: taskIdsIn(v.body, tasks) });
       toast.success(v.visibility === "client" ? "Message sent to the client" : "Internal note posted");
       onDone(t.id);
     } catch (err) {
@@ -69,9 +70,9 @@ function ThreadForm({ portal, clientId, visibility, onDone }: { portal: StaffPor
         <FormField id="th-subject" label="Subject" error={errors.subject?.message} className="sm:col-span-2">
           <Input id="th-subject" aria-invalid={!!errors.subject} {...register("subject")} />
         </FormField>
-        <FormField id="th-body" label="Message" error={errors.body?.message} className="sm:col-span-2" hint={`${vis === "client" ? "The client's portal users are emailed." : "Colleagues on this client are emailed."} Type @ to mention someone.`}>
+        <FormField id="th-body" label="Message" error={errors.body?.message} className="sm:col-span-2" hint={`${vis === "client" ? "The client's portal users are emailed." : "Colleagues on this client are emailed."} Type @ to mention someone or # to link a task.`}>
           <Controller control={control} name="body" render={({ field }) => (
-            <MentionTextarea id="th-body" rows={5} aria-invalid={!!errors.body} value={field.value} onChange={field.onChange} people={people} />
+            <MentionTextarea id="th-body" rows={5} aria-invalid={!!errors.body} value={field.value} onChange={field.onChange} people={people} tasks={tasks} />
           )} />
         </FormField>
       </form>

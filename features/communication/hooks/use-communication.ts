@@ -33,24 +33,37 @@ export const useMentionable = (portal: StaffPortal, clientId: number | null, vis
     staleTime: 5 * 60_000,
   });
 
+/** Tasks that can be #referenced on a client's conversation (client threads: only tasks the client can see). */
+export const useTaskRefs = (portal: StaffPortal, clientId: number | null, visibility: ThreadVisibility) =>
+  useQuery({
+    queryKey: [...key(portal), "task-refs", clientId, visibility],
+    queryFn: () => communicationService.taskRefs(portal, clientId!, visibility),
+    enabled: clientId !== null,
+    staleTime: 60_000,
+  });
+
 export function useStartThread(portal: StaffPortal) {
   const refresh = useRefresh(portal);
   return useMutation({
-    mutationFn: (body: { client_id: number; visibility: ThreadVisibility; subject: string; body: string; mentions?: number[] }) => communicationService.startThread(portal, body),
+    mutationFn: (body: { client_id: number; visibility: ThreadVisibility; subject: string; body: string; mentions?: number[]; tasks?: number[] }) => communicationService.startThread(portal, body),
     onSuccess: refresh,
   });
 }
 
 export function useReply(portal: StaffPortal, threadId: number) {
   const refresh = useRefresh(portal);
-  return useMutation({ mutationFn: ({ body, mentions }: { body: string; mentions?: number[] }) => communicationService.reply(portal, threadId, body, mentions), onSuccess: refresh });
+  return useMutation({
+    mutationFn: ({ body, mentions, tasks }: { body: string; mentions?: number[]; tasks?: number[] }) => communicationService.reply(portal, threadId, body, mentions, tasks),
+    onSuccess: refresh,
+  });
 }
 
 /** Edit one of your own messages (allowed for a few minutes after sending). */
 export function useEditMessage(portal: StaffPortal, threadId: number) {
   const refresh = useRefresh(portal);
   return useMutation({
-    mutationFn: ({ messageId, body, mentions }: { messageId: number; body: string; mentions?: number[] }) => communicationService.editMessage(portal, threadId, messageId, body, mentions),
+    mutationFn: ({ messageId, body, mentions, tasks }: { messageId: number; body: string; mentions?: number[]; tasks?: number[] }) =>
+      communicationService.editMessage(portal, threadId, messageId, body, mentions, tasks),
     onSuccess: refresh,
   });
 }
