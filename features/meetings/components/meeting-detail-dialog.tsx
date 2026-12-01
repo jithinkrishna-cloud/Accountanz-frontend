@@ -4,7 +4,7 @@ import { CalendarClock, Clock, ExternalLink, Link2, User, Users, Video } from "l
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { formatIsoDateTime, formatMeetingTime, parseUtc } from "@/lib/format";
+import { formatLocalDateTime, formatMeetingTime, parseUtc } from "@/lib/format";
 
 export type MeetingDetail = {
   id: number;
@@ -30,7 +30,12 @@ export function MeetingDetailDialog({
   joinHref?: string | null;
 }) {
   if (!meeting) return null;
-  const upcoming = parseUtc(meeting.starts_at).getTime() > Date.now();
+  const now = Date.now();
+  const start = parseUtc(meeting.starts_at).getTime();
+  const end = parseUtc(meeting.ends_at).getTime();
+  const upcoming = now < start;
+  const live = now >= start && now <= end;
+  const status = live ? { status: "in_progress", label: "Live" } : upcoming ? { status: "scheduled", label: "Upcoming" } : { status: "closed", label: "Past" };
   const href = joinHref ?? meeting.meeting_link ?? undefined;
   const external = !!href && /^https?:/i.test(href);
 
@@ -50,7 +55,7 @@ export function MeetingDetailDialog({
             <div>
               <p className="font-medium">When</p>
               <p className="text-muted-foreground">{formatMeetingTime(meeting.starts_at, meeting.ends_at)}</p>
-              <p className="text-muted-foreground text-xs">{formatIsoDateTime(meeting.starts_at)} to {formatIsoDateTime(meeting.ends_at)}</p>
+              <p className="text-muted-foreground text-xs">Your local time</p>
             </div>
           </div>
 
@@ -59,14 +64,14 @@ export function MeetingDetailDialog({
               <User className="text-muted-foreground mt-0.5 size-4" />
               <div>
                 <p className="font-medium">Host</p>
-                <p className="text-muted-foreground">{meeting.organiser || "�"}</p>
+                <p className="text-muted-foreground">{meeting.organiser || "-"}</p>
               </div>
             </div>
             <div className="flex items-start gap-3 rounded-lg border p-3">
               <Clock className="text-muted-foreground mt-0.5 size-4" />
               <div>
                 <p className="font-medium">Status</p>
-                <div className="mt-1"><StatusBadge status={upcoming ? "scheduled" : "closed"} label={upcoming ? "Upcoming" : "Past"} /></div>
+                <div className="mt-1"><StatusBadge status={status.status} label={status.label} /></div>
               </div>
             </div>
           </div>
@@ -75,7 +80,7 @@ export function MeetingDetailDialog({
             <Users className="text-muted-foreground mt-0.5 size-4" />
             <div className="min-w-0">
               <p className="font-medium">Attendees</p>
-              <p className="text-muted-foreground break-words">{meeting.attendees || "�"}</p>
+              <p className="text-muted-foreground break-words">{meeting.attendees || "-"}</p>
             </div>
           </div>
 
@@ -96,10 +101,10 @@ export function MeetingDetailDialog({
 
         {href && (
           <div className="flex justify-end gap-2">
-            <Button asChild variant={upcoming ? "default" : "outline"}>
+            <Button asChild variant={upcoming || live ? "default" : "outline"}>
               <a href={href} target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined}>
                 {external ? <ExternalLink className="size-4" /> : <Video className="size-4" />}
-                {upcoming ? "Join meeting" : "Open meeting"}
+                {upcoming || live ? "Join meeting" : "Open meeting"}
               </a>
             </Button>
           </div>
