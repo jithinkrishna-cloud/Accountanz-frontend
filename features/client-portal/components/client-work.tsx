@@ -174,7 +174,7 @@ function ApprovalCard({ a, canDecide, onDecide }: { a: PortalApproval; canDecide
                 {status.label}
                 {a.decided_by ? ` by ${a.decided_by}` : ""}
                 {a.decided_at ? ` on ${formatDate(a.decided_at)}` : ""}
-                {a.comment ? ` · “${a.comment}”` : ""}
+                {a.comment ? ` · "${a.comment}"` : ""}
               </span>
             )}
           </span>
@@ -241,7 +241,7 @@ function ApprovalCard({ a, canDecide, onDecide }: { a: PortalApproval; canDecide
                 {a.decided_by && <> by {a.decided_by}</>}
                 {a.decided_at && <> on {formatDate(a.decided_at)}</>}
               </p>
-              {a.comment && <p className="bg-muted/40 mt-2 rounded-lg border px-3 py-2 text-sm">“{a.comment}”</p>}
+              {a.comment && <p className="bg-muted/40 mt-2 rounded-lg border px-3 py-2 text-sm">"{a.comment}"</p>}
             </div>
           )}
         </div>
@@ -543,6 +543,7 @@ function MeetingsBody({ company }: { company: PortalCompany }) {
           </ListBody>
         </Card>
       </div>
+      <MeetingDetailDialog meeting={detail ? { ...detail, client_name: company.name } : null} open={!!detail} onOpenChange={(o) => !o && setDetail(null)} joinHref={detail ? (detail.meeting_link?.startsWith("/join/") ? detail.meeting_link : `/app/meetings/${detail.id}/room`) : null} />
       <Dialog open={requesting} onOpenChange={setRequesting}>
         <DialogContent className="sm:max-w-lg">{requesting && <RequestMeetingForm onDone={() => setRequesting(false)} />}</DialogContent>
       </Dialog>

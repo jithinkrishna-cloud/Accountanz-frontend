@@ -59,7 +59,7 @@ export function MeetingDetailDialog({
               <User className="text-muted-foreground mt-0.5 size-4" />
               <div>
                 <p className="font-medium">Host</p>
-                <p className="text-muted-foreground">{meeting.organiser || "—"}</p>
+                <p className="text-muted-foreground">{meeting.organiser || "ï¿½"}</p>
               </div>
             </div>
             <div className="flex items-start gap-3 rounded-lg border p-3">
@@ -75,7 +75,7 @@ export function MeetingDetailDialog({
             <Users className="text-muted-foreground mt-0.5 size-4" />
             <div className="min-w-0">
               <p className="font-medium">Attendees</p>
-              <p className="text-muted-foreground break-words">{meeting.attendees || "—"}</p>
+              <p className="text-muted-foreground break-words">{meeting.attendees || "ï¿½"}</p>
             </div>
           </div>
 
