@@ -2,6 +2,7 @@
 
 import { CalendarCheck, CalendarPlus, ExternalLink, X } from "lucide-react";
 import { useState } from "react";
+import { MeetingDetailDialog } from "@/features/meetings/components/meeting-detail-dialog";
 import { toast } from "sonner";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { FilterSelect } from "@/components/shared/filter-select";
@@ -119,6 +120,7 @@ export function StaffMeetings({ portal }: { portal: StaffPortal }) {
   const [scheduling, setScheduling] = useState(false);
   const [fromRequest, setFromRequest] = useState<MeetingRequest>();
   const [declining, setDeclining] = useState<MeetingRequest | null>(null);
+  const [detail, setDetail] = useState<Meeting | null>(null);
   const meetings = useMeetings(portal, { when, client_id: clientId, page });
 
   const columns: Column<Meeting>[] = [
@@ -126,10 +128,10 @@ export function StaffMeetings({ portal }: { portal: StaffPortal }) {
       key: "title",
       header: "Meeting",
       cell: (m) => (
-        <div className="min-w-0">
-          <p className="font-medium">{m.title}</p>
+        <button type="button" className="min-w-0 text-left" onClick={() => setDetail(m)}>
+          <p className="font-medium hover:underline">{m.title}</p>
           <p className="text-muted-foreground text-xs">{formatMeetingTime(m.starts_at, m.ends_at)}</p>
-        </div>
+        </button>
       ),
     },
     { key: "client", header: "Client", cell: (m) => m.client_name },
@@ -188,6 +190,7 @@ export function StaffMeetings({ portal }: { portal: StaffPortal }) {
           pagination={meetings.data && { ...meetings.data, onPageChange: setPage }}
         />
       </section>
+      <MeetingDetailDialog meeting={detail} open={!!detail} onOpenChange={(o) => !o && setDetail(null)} joinHref={detail ? (detail.meeting_link ?? `/${portal}/meetings/${detail.id}/room`) : null} />
       <ScheduleMeetingDialog portal={portal} request={fromRequest} open={scheduling} onOpenChange={setScheduling} />
       <DeclineDialog portal={portal} request={declining} onClose={() => setDeclining(null)} />
     </>

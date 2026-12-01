@@ -1,6 +1,7 @@
 "use client";
 
 import { CalendarClock, CalendarPlus, CheckCircle2, ChevronDown, Download, ListChecks, Plus, Undo2, Video, X } from "lucide-react";
+import { MeetingDetailDialog } from "@/features/meetings/components/meeting-detail-dialog";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -488,6 +489,7 @@ function MeetingRequests({ company }: { company: PortalCompany }) {
 function MeetingsBody({ company }: { company: PortalCompany }) {
   const q = usePortalMeetings();
   const [requesting, setRequesting] = useState(false);
+  const [detail, setDetail] = useState<any | null>(null);
   return (
     <>
       <PageHeader
