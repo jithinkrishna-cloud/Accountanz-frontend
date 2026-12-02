@@ -154,3 +154,17 @@
 .az-meeting-room .str-video__speaker-layout { min-height: 0; }
 .az-meeting-room .str-video__speaker-layout__spotlight { min-width: 0; height: 100%; align-items: center; }
 .az-meeting-room .str-video__speaker-layout__spotlight .str-video__participant-view { width: auto; height: auto; max-width: 100%; max-height: 100%; }
+
+/* Meeting room grid (3+ people): Stream sizes tiles from their width (16:9), so two rows overflow the room and the
+   bottom row is cut off. Give each row an equal share of the height instead: 1 → full, 2–4 → 2×2, 5–9 → 3×3. */
+.az-meeting-room .str-video__paginated-grid-layout__wrapper { min-height: 0; display: flex; flex-direction: column; }
+.az-meeting-room .str-video__paginated-grid-layout { min-height: 0; flex: 1 1 auto; }
+.az-meeting-room .str-video__paginated-grid-layout__group {
+  height: 100%; max-width: none; padding-inline: 0.5rem; align-content: center;
+}
+.az-meeting-room .str-video__paginated-grid-layout__group .str-video__participant-view {
+  aspect-ratio: auto; min-width: 0; min-height: 0;
+}
+.az-meeting-room .str-video__paginated-grid-layout--one .str-video__participant-view { height: 100%; }
+.az-meeting-room .str-video__paginated-grid-layout--two-four .str-video__participant-view { height: calc(50% - 4px); }
+.az-meeting-room .str-video__paginated-grid-layout--five-nine .str-video__participant-view { height: calc(33.333% - 6px); }
