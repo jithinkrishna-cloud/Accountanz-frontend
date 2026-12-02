@@ -1,7 +1,9 @@
 /**
- * Browser (desktop) notifications for "meeting starting". Uses the Notification API, which works while any
- * Accountanz tab is open. The permission prompt can only follow a click, so it's asked from the profile menu.
+ * Browser (desktop) notifications for "meeting starting". Open tabs raise them by polling (Notification API); with
+ * Web Push the server also sends them when no tab is open. The permission prompt can only follow a click, so it's
+ * asked from the profile menu.
  */
+import { api } from "@/lib/api-client";
 
 export type AlertPermission = "granted" | "denied" | "default" | "unsupported";
 
@@ -65,6 +67,55 @@ export async function showBrowserAlert(title: string, body: string, tag: string,
     };
   } catch {
     // Some browsers only allow notifications from a service worker; the in-app toast still shows.
+  }
+}
+
+// ── Web Push: the server sends the same alerts when no Accountanz tab is open (the browser must be running) ──
+
+const base64ToBytes = (b64: string) => {
+  const s = atob((b64 + "=".repeat((4 - (b64.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(s, (c) => c.charCodeAt(0));
+};
+
+/**
+ * Subscribe this browser for the signed-in user (needs notification permission). Safe to call on every page load:
+ * it reuses the existing subscription and re-links it to whoever is signed in now. Returns false when the server or
+ * browser doesn't support Web Push; the open-tab alerts still work then.
+ */
+export async function enablePush() {
+  if (alertPermission() !== "granted") return false;
+  const reg = await meetingAlertWorker();
+  if (!reg || !("pushManager" in reg)) return false;
+  try {
+    const { publicKey } = await api<{ publicKey: string | null }>("/me/push/public-key");
+    if (!publicKey) return false;
+    let sub = await reg.pushManager.getSubscription();
+    // A subscription made with a different server key (keys rotated) can't receive our pushes: replace it.
+    const key = sub?.options.applicationServerKey;
+    if (sub && key && btoa(String.fromCharCode(...new Uint8Array(key))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") !== publicKey) {
+      await sub.unsubscribe();
+      sub = null;
+    }
+    sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64ToBytes(publicKey) });
+    const json = sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } };
+    await api("/me/push/subscriptions", { method: "POST", body: { endpoint: json.endpoint, keys: json.keys } });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** On sign-out: stop pushes to this browser, so the next person using it doesn't get the previous user's alerts. */
+export async function disablePush() {
+  try {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    const reg = await navigator.serviceWorker.getRegistration("/");
+    const sub = await reg?.pushManager.getSubscription();
+    if (!sub) return;
+    await api("/me/push/subscriptions/remove", { method: "POST", body: { endpoint: sub.endpoint } }).catch(() => undefined);
+    await sub.unsubscribe();
+  } catch {
+    // Best effort; the server also drops subscriptions the push service reports gone.
   }
 }
 

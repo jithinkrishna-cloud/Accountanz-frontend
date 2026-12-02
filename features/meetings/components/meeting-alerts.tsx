@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { api } from "@/lib/api-client";
 import { parseUtc } from "@/lib/format";
 import type { Portal } from "@/types/auth";
-import { alertPermission, claimAlert, meetingAlertWorker, showBrowserAlert } from "../lib/browser-alerts";
+import { alertPermission, claimAlert, enablePush, showBrowserAlert } from "../lib/browser-alerts";
 import { joinTarget } from "../lib/meeting-link";
 
 type SoonMeeting = {
@@ -45,7 +45,7 @@ export function MeetingAlerts({ portal }: { portal: Portal }) {
 
   // Notification clicks: the service worker focuses this tab and asks it to open the meeting.
   useEffect(() => {
-    if (alertPermission() === "granted") void meetingAlertWorker();
+    if (alertPermission() === "granted") void enablePush(); // registers the worker, then (re)subscribes for Web Push
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
     const onMessage = (e: MessageEvent) => {
       const d = e.data as { type?: string; url?: string } | null;

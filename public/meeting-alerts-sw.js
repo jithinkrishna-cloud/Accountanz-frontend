@@ -1,10 +1,32 @@
 /*
- * Accountanz meeting-alert service worker. It only handles clicks on "meeting starting / is live" notifications,
- * so a click opens the meeting even after the page that raised it has reloaded or closed (without this, Chrome
- * just opens the site's home page). No caching, no fetch handling.
+ * Accountanz meeting-alert service worker. It shows "meeting starting / is live" alerts the server pushes (Web Push,
+ * so they arrive with no Accountanz tab open) and handles clicks on them, so a click opens the meeting even after
+ * the page that raised it has reloaded or closed (without this, Chrome just opens the site's home page).
+ * No caching, no fetch handling.
  */
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+
+// Server push: { title, body, tag, url }. The tag matches the open-tab alert, so the two replace each other.
+self.addEventListener("push", (event) => {
+  let d = {};
+  try {
+    d = event.data ? event.data.json() : {};
+  } catch {
+    d = { title: "Accountanz", body: event.data ? event.data.text() : "" };
+  }
+  const url = new URL(d.url || "/", self.location.origin).href;
+  event.waitUntil(
+    self.registration.showNotification(d.title || "Meeting alert", {
+      body: d.body || "",
+      tag: d.tag || undefined,
+      icon: "/favicon.ico",
+      requireInteraction: true,
+      data: { url },
+      actions: [{ action: "join", title: "Join meeting" }],
+    }),
+  );
+});
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();

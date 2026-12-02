@@ -67,6 +67,8 @@ export function MeetingRecordingCell({ portal, meeting }: { portal: StaffPortal;
     );
   }
 
+  // "deleted": the retention job removed it from Stream after 7 days.
+  if (status === "deleted") return <span className="text-muted-foreground text-xs" title={`Recordings are deleted ${RECORDING_KEEP_DAYS} days after the meeting`}>Deleted after {RECORDING_KEEP_DAYS} days</span>;
   const label = expired
     ? status === "ready" ? "Expired" : "No recording"
     : { recording: "Recording…", processing: "Processing…", failed: "Failed" }[status] ?? "No recording";

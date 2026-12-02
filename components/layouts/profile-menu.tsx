@@ -2,7 +2,7 @@
 
 import { Bell, ChevronRight, LogOut, Mail, Monitor, Moon, Settings, ShieldCheck, Sun, Video } from "lucide-react";
 import { toast } from "sonner";
-import { alertPermission, askAlertPermission, meetingAlertWorker, type AlertPermission } from "@/features/meetings/lib/browser-alerts";
+import { alertPermission, askAlertPermission, enablePush, meetingAlertWorker, type AlertPermission } from "@/features/meetings/lib/browser-alerts";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useState, useSyncExternalStore } from "react";
@@ -58,7 +58,7 @@ export function ProfileMenu({ portal, user }: { portal: Portal; user: SessionUse
     const result = await askAlertPermission();
     setAskedState(result);
     if (result === "granted") {
-      void meetingAlertWorker(); // handles clicks on the alerts
+      void meetingAlertWorker().then(() => enablePush()); // handles clicks; subscribes for alerts with no tab open
       toast.success("Meeting alerts are on");
     }
     else if (result === "denied") toast.error("Notifications are blocked. Allow them for this site in your browser settings.");

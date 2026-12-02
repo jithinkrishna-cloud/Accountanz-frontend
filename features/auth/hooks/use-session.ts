@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ApiError } from "@/lib/api-client";
 import { PORTAL_HOME } from "@/lib/constants";
 import type { SessionUser } from "@/types/auth";
+import { disablePush } from "@/features/meetings/lib/browser-alerts";
 import { authService } from "../services/auth-service";
 
 export const SESSION_KEY = ["session"] as const;
@@ -32,7 +33,8 @@ export function useSignedIn() {
   return (user: SessionUser, next?: string | null) => {
     qc.setQueryData(SESSION_KEY, user);
     const home = PORTAL_HOME[user.portal];
-    const safeNext = next && next.startsWith(`/${user.portal}/`) && !next.startsWith("//") ? next : null;
+    // Inside their own portal, or a meeting invitation link (which then opens the right portal's room itself).
+    const safeNext = next && !next.startsWith("//") && (next.startsWith(`/${user.portal}/`) || /^\/join\/[0-9a-f]+$/i.test(next)) ? next : null;
     router.replace(safeNext ?? home);
   };
 }
@@ -41,7 +43,11 @@ export function useLogout() {
   const qc = useQueryClient();
   const router = useRouter();
   return useMutation({
-    mutationFn: authService.logout,
+    // Stop meeting pushes to this browser first (needs the session), then sign out.
+    mutationFn: async () => {
+      await disablePush();
+      return authService.logout();
+    },
     onSettled: () => {
       qc.clear();
       router.replace("/login");
