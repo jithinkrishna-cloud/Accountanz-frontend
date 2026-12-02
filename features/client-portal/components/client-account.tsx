@@ -19,6 +19,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { MeetingLinkSetting } from "@/features/meetings/components/meeting-link-setting";
 import { ACCOUNTING_SOFTWARE_LABELS, INDIAN_STATES } from "@/lib/constants";
 import { Switch } from "@/components/ui/switch";
 import { applyApiError } from "@/lib/form-errors";
@@ -394,8 +395,9 @@ function NotificationsForm({ settings }: { settings: PortalSettings }) {
   );
 }
 
-type SettingsTab = "profile" | "notifications";
-const SETTINGS_TABS: SettingsTab[] = ["profile", "notifications"];
+type SettingsTab = "profile" | "notifications" | "meetings";
+const SETTINGS_TABS: SettingsTab[] = ["profile", "notifications", "meetings"];
+const TAB_LABELS: Record<SettingsTab, string> = { profile: "Profile", notifications: "Notifications", meetings: "Meetings" };
 
 function SettingsBody() {
   const { data, isLoading, error, refetch } = usePortalSettings();
@@ -407,21 +409,23 @@ function SettingsBody() {
   return (
     <div className="space-y-4">
       <div className="flex gap-2 border-b border-muted">
-        <button
-          onClick={() => setTab("profile")}
-          className={cn("-mb-px border-b-2 px-3 py-2 text-sm font-medium", tab === "profile" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-muted-foreground")}
-        >
-          Profile
-        </button>
-        <button
-          onClick={() => setTab("notifications")}
-          className={cn("-mb-px border-b-2 px-3 py-2 text-sm font-medium", tab === "notifications" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-muted-foreground")}
-        >
-          Notifications
-        </button>
+        {SETTINGS_TABS.map((t) => (
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            className={cn("-mb-px border-b-2 px-3 py-2 text-sm font-medium", tab === t ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-muted-foreground")}
+          >
+            {TAB_LABELS[t]}
+          </button>
+        ))}
       </div>
       {tab === "profile" && <ProfileForm settings={data} onSave={() => void refetch()} />}
       {tab === "notifications" && <NotificationsForm settings={data} />}
+      {tab === "meetings" && (
+        <Card title="Default meeting link" subtitle="Where your meetings with the accounting team happen.">
+          <div className="p-5"><MeetingLinkSetting /></div>
+        </Card>
+      )}
     </div>
   );
 }
@@ -431,7 +435,7 @@ export function ClientSettings() {
     <CompanyGate>
       {() => (
         <>
-          <PageHeader title="Settings" description="Your profile and notification preferences." />
+          <PageHeader title="Settings" description="Your profile, notifications and meeting preferences." />
           <SettingsBody />
         </>
       )}

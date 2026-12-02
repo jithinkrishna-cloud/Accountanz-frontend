@@ -89,7 +89,7 @@ export const clientPortalService = {
   taskRefs: () => items<TaskRefItem>("/app/messages/task-refs"),
   meetings: () => items<PortalMeeting>("/app/meetings"),
   meetingRequests: () => items<PortalMeetingRequest>("/app/meeting-requests"),
-  requestMeeting: (body: { topic: string; notes: string | null; preferred_times: string[]; duration_minutes: number }) =>
+  requestMeeting: (body: { topic: string; notes: string | null; preferred_times: string[]; duration_minutes: number; meeting_link: string | null }) =>
     api<PortalMeetingRequest>("/app/meeting-requests", { method: "POST", body }),
   withdrawMeetingRequest: (id: number) => api<void>(`/app/meeting-requests/${id}/withdraw`, { method: "POST" }),
   billing: () => api<PortalBilling>("/app/billing"),

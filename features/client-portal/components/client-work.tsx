@@ -2,6 +2,8 @@
 
 import { CalendarClock, CalendarPlus, CheckCircle2, ChevronDown, Download, ListChecks, Plus, Undo2, Video, X } from "lucide-react";
 import { MeetingDetailDialog } from "@/features/meetings/components/meeting-detail-dialog";
+import { useMyMeetingLink } from "@/features/meetings/hooks/use-meetings";
+import { joinTarget } from "@/features/meetings/lib/meeting-link";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -325,6 +327,10 @@ function RequestMeetingForm({ onDone }: { onDone: () => void }) {
   const [topic, setTopic] = useState("");
   const [notes, setNotes] = useState("");
   const [duration, setDuration] = useState("30");
+  // null = untouched: show the user's default link from Settings (empty = Accountanz video).
+  const myLink = useMyMeetingLink();
+  const [typedLink, setLink] = useState<string | null>(null);
+  const link = typedLink ?? myLink.data ?? "";
   const [slots, setSlots] = useState([{ date: "", time: "10:00" }]);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -339,6 +345,7 @@ function RequestMeetingForm({ onDone }: { onDone: () => void }) {
     if (times.length === 0) next.times = "Suggest at least one time";
     else if (times.some((t) => t <= new Date())) next.times = "Suggest times in the future";
     else if (new Set(times.map((t) => t.getTime())).size !== times.length) next.times = "Suggest different times";
+    if (link.trim() && !/^https?:\/\/\S+\.\S+/i.test(link.trim())) next.link = "Enter a web link (https://…)";
     setErrors(next);
     if (Object.keys(next).length) return;
     try {
@@ -347,15 +354,17 @@ function RequestMeetingForm({ onDone }: { onDone: () => void }) {
         notes: notes.trim() || null,
         preferred_times: times.map((t) => t.toISOString()),
         duration_minutes: Number(duration),
+        meeting_link: link.trim() || null,
       });
       toast.success("Request sent. Your team will confirm a time.");
       onDone();
     } catch (err) {
       const message = err instanceof ApiError ? err.message : "Couldn't send your request";
-      if (err instanceof ApiError && (err.fieldErrors.topic || err.fieldErrors.preferred_times)) {
+      if (err instanceof ApiError && (err.fieldErrors.topic || err.fieldErrors.preferred_times || err.fieldErrors.meeting_link)) {
         setErrors({
           topic: err.fieldErrors.topic?.[0] ?? "",
           times: err.fieldErrors.preferred_times?.[0] ?? "",
+          link: err.fieldErrors.meeting_link?.[0] ?? "",
         });
       } else toast.error(message);
     }
@@ -419,6 +428,23 @@ function RequestMeetingForm({ onDone }: { onDone: () => void }) {
             </SelectContent>
           </Select>
         </FormField>
+        <FormField
+          id="mr-link"
+          label="Your meeting link"
+          hint={myLink.data ? "Your default link from Settings. Clear it to meet in Accountanz video." : "Optional: Google Meet, Zoom or Teams. Leave empty to meet in Accountanz video."}
+          error={errors.link || undefined}
+        >
+          <Input
+            id="mr-link"
+            type="url"
+            inputMode="url"
+            placeholder="https://meet.google.com/…"
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            aria-invalid={!!errors.link}
+            maxLength={500}
+          />
+        </FormField>
         <FormField id="mr-notes" label="Anything we should prepare?" hint="Optional.">
           <Textarea id="mr-notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} />
         </FormField>
@@ -473,6 +499,13 @@ function MeetingRequests({ company }: { company: PortalCompany }) {
                   <span className="font-medium">{r.decided_by_name ?? "Your team"}:</span> {r.decline_reason}
                 </p>
               )}
+              <p className="text-muted-foreground mt-1 text-xs">
+                {r.meeting_link ? (
+                  <>Link: <a href={r.meeting_link} target="_blank" rel="noopener noreferrer" className="text-primary break-all hover:underline">{r.meeting_link}</a></>
+                ) : (
+                  "In Accountanz video"
+                )}
+              </p>
               {r.status === "scheduled" && <p className="text-muted-foreground mt-1 text-xs">See the meeting below.</p>}
             </div>
             <div className="flex items-center gap-2">
@@ -515,6 +548,7 @@ function MeetingsBody({ company }: { company: PortalCompany }) {
               <ul className="divide-y">
                 {rows.map((m) => {
                   const upcoming = parseUtc(m.starts_at) > new Date();
+                  const join = joinTarget(m.meeting_link, `/app/meetings/${m.id}/room`);
                   return (
                     <li key={m.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
                       <CalendarClock className={upcoming ? "text-primary size-5" : "text-muted-foreground size-5"} aria-hidden />
@@ -528,7 +562,7 @@ function MeetingsBody({ company }: { company: PortalCompany }) {
                       </div>
                       {upcoming ? (
                         <Button asChild size="sm" variant="outline">
-                          <a href={m.meeting_link?.startsWith("/join/") ? m.meeting_link : `/app/meetings/${m.id}/room`}>
+                          <a href={join.href} target={join.external ? "_blank" : undefined} rel={join.external ? "noopener noreferrer" : undefined}>
                             <Video className="size-4" /> Join
                           </a>
                         </Button>
@@ -543,7 +577,7 @@ function MeetingsBody({ company }: { company: PortalCompany }) {
           </ListBody>
         </Card>
       </div>
-      <MeetingDetailDialog meeting={detail ? { ...detail, client_name: company.name } : null} open={!!detail} onOpenChange={(o) => !o && setDetail(null)} joinHref={detail ? (detail.meeting_link?.startsWith("/join/") ? detail.meeting_link : `/app/meetings/${detail.id}/room`) : null} />
+      <MeetingDetailDialog meeting={detail ? { ...detail, client_name: company.name } : null} open={!!detail} onOpenChange={(o) => !o && setDetail(null)} joinHref={detail ? joinTarget(detail.meeting_link, `/app/meetings/${detail.id}/room`).href : null} />
       <Dialog open={requesting} onOpenChange={setRequesting}>
         <DialogContent className="sm:max-w-lg">{requesting && <RequestMeetingForm onDone={() => setRequesting(false)} />}</DialogContent>
       </Dialog>

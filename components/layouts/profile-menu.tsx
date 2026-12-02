@@ -1,12 +1,15 @@
 "use client";
 
-import { ChevronRight, LogOut, Mail, Monitor, Moon, Settings, ShieldCheck, Sun } from "lucide-react";
+import { ChevronRight, LogOut, Mail, Monitor, Moon, Settings, ShieldCheck, Sun, Video } from "lucide-react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useState, useSyncExternalStore } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useLogout } from "@/features/auth/hooks/use-session";
+import { MeetingLinkSetting } from "@/features/meetings/components/meeting-link-setting";
+import { useMyMeetingLink } from "@/features/meetings/hooks/use-meetings";
 import { ROLE_LABELS } from "@/lib/constants";
 import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -36,6 +39,8 @@ const THEME_OPTIONS = [
 /** Top-bar avatar: opens the profile card under it (email, role, settings, sign out). */
 export function ProfileMenu({ portal, user }: { portal: Portal; user: SessionUser }) {
   const [open, setOpen] = useState(false);
+  const [meetingLinkOpen, setMeetingLinkOpen] = useState(false);
+  const myLink = useMyMeetingLink();
   const logout = useLogout();
   const settingsHref = SETTINGS_HREF[portal];
   const { theme, setTheme } = useTheme();
@@ -46,6 +51,16 @@ export function ProfileMenu({ portal, user }: { portal: Portal; user: SessionUse
   );
 
   return (
+    <>
+    <Dialog open={meetingLinkOpen} onOpenChange={setMeetingLinkOpen}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Default meeting link</DialogTitle>
+          <DialogDescription>Used for every meeting you request or schedule.</DialogDescription>
+        </DialogHeader>
+        {meetingLinkOpen && <MeetingLinkSetting onSaved={() => setMeetingLinkOpen(false)} />}
+      </DialogContent>
+    </Dialog>
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger className="focus-visible:ring-ring/50 rounded-full outline-none focus-visible:ring-[3px]" aria-label="Open your profile">
         <Avatar className="size-8">
@@ -90,6 +105,18 @@ export function ProfileMenu({ portal, user }: { portal: Portal; user: SessionUse
         </div>
 
         <div className="-mx-2 grid gap-0.5 border-t pt-2">
+          <button
+            type="button"
+            onClick={() => { setOpen(false); setMeetingLinkOpen(true); }}
+            className="hover:bg-accent focus-visible:bg-accent flex items-center gap-3 rounded-md px-3 py-2 text-left text-sm outline-none transition-colors"
+          >
+            <Video className="text-muted-foreground size-4" aria-hidden />
+            <span className="min-w-0 flex-1">
+              Meeting link
+              <span className="text-muted-foreground block truncate text-xs">{myLink.data ?? "Accountanz video"}</span>
+            </span>
+            <ChevronRight className="text-muted-foreground size-4" aria-hidden />
+          </button>
           {settingsHref && (
             <Link
               href={settingsHref}
@@ -113,5 +140,6 @@ export function ProfileMenu({ portal, user }: { portal: Portal; user: SessionUse
         </div>
       </DropdownMenuContent>
     </DropdownMenu>
+    </>
   );
 }

@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useSession } from "@/features/auth/hooks/use-session";
+import { useMyMeetingLink } from "@/features/meetings/hooks/use-meetings";
 import { ClientPicker } from "@/features/workspace/components/client-picker";
 import { useClientOverview } from "@/features/workspace/hooks/use-workspace";
 import { ApiError } from "@/lib/api-client";
@@ -43,7 +44,11 @@ function MeetingForm({ portal, clientId: fixedClientId, request, onDone }: { por
   const [date, setDate] = useState(firstSlot?.date ?? "");
   const [time, setTime] = useState(firstSlot?.time ?? "10:00");
   const [duration, setDuration] = useState(String(request && DURATIONS.includes(request.duration_minutes) ? request.duration_minutes : 30));
-  const [link, setLink] = useState("");
+  // null = untouched: the client's link from their request, else the organiser's default from their settings.
+  // Empty = the built-in video room.
+  const myLink = useMyMeetingLink();
+  const [typedLink, setLink] = useState<string | null>(null);
+  const link = typedLink ?? request?.meeting_link ?? myLink.data ?? "";
   const [inviteClient, setInviteClient] = useState(true);
   const [staff, setStaff] = useState<number[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -120,7 +125,19 @@ function MeetingForm({ portal, clientId: fixedClientId, request, onDone }: { por
             </Select>
           </FormField>
         </div>
-        <FormField id="mt-link" label="Meeting link" hint="Optional: Google Meet, Zoom or Teams." error={errors.link} className="sm:col-span-2">
+        <FormField
+          id="mt-link"
+          label="Meeting link"
+          hint={
+            request?.meeting_link
+              ? "The client's own link. Clear it to use Accountanz video instead."
+              : myLink.data
+                ? "Your default link (profile menu → Meeting link). Clear it to use Accountanz video."
+                : "Optional: Google Meet, Zoom or Teams. Leave empty to use Accountanz video."
+          }
+          error={errors.link}
+          className="sm:col-span-2"
+        >
           <Input id="mt-link" type="url" placeholder="https://meet.google.com/…" value={link} onChange={(e) => setLink(e.target.value)} />
         </FormField>
         <fieldset className="grid gap-2 sm:col-span-2">

@@ -216,6 +216,8 @@ export interface PortalMeetingRequest {
   notes: string | null;
   preferred_times: string[];
   duration_minutes: number;
+  /** The client's own Meet / Zoom / Teams link; null = the built-in video room. */
+  meeting_link: string | null;
   status: "pending" | "scheduled" | "declined" | "withdrawn";
   decided_by_name: string | null;
   decline_reason: string | null;

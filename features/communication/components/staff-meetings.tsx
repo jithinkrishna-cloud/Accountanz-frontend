@@ -98,6 +98,10 @@ function MeetingRequestsPanel({ portal, clientId, onSchedule, onDecline }: { por
                 {r.client_name}{r.requester ? ` · ${r.requester}` : ""} · asked {formatLocalDateTime(r.created_at)} · {r.duration_minutes} min
               </p>
               <p className="mt-1 text-xs"><span className="text-muted-foreground">Suggested:</span> {r.preferred_times.map(formatIsoDateTime).join(" · ")}</p>
+              <p className="mt-1 text-xs">
+                <span className="text-muted-foreground">Link:</span>{" "}
+                {r.meeting_link ? <a href={r.meeting_link} target="_blank" rel="noopener noreferrer" className="text-primary break-all hover:underline">{r.meeting_link}</a> : "Accountanz video"}
+              </p>
               {r.notes && <p className="text-muted-foreground mt-1 line-clamp-2 text-xs whitespace-pre-line">{r.notes}</p>}
             </div>
             <div className="flex gap-2">
