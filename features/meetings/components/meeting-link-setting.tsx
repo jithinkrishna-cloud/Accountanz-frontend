@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { FormField } from "@/components/shared/form-field";
 import { SubmitButton } from "@/components/shared/submit-button";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api-client";
@@ -31,6 +32,12 @@ function MeetingLinkForm({ saved, onSaved }: { saved: string | null; onSaved?: (
   const [choice, setChoice] = useState<"video" | "own">(saved ? "own" : "video");
   const [link, setLink] = useState(saved ?? "");
   const [error, setError] = useState("");
+  const dirty = (choice === "own" ? link.trim() || null : null) !== saved || (choice === "own" && !saved);
+  const reset = () => {
+    setChoice(saved ? "own" : "video");
+    setLink(saved ?? "");
+    setError("");
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,7 +45,10 @@ function MeetingLinkForm({ saved, onSaved }: { saved: string | null; onSaved?: (
     if (choice === "own" && !/^https?:\/\/\S+\.\S+/i.test(value ?? "")) return setError("Enter a web link (https://…)");
     setError("");
     try {
-      await save.mutateAsync(value);
+      const r = await save.mutateAsync(value);
+      // Match the form to what was stored, so Save hides again.
+      setLink(r.default_meeting_link ?? "");
+      setChoice(r.default_meeting_link ? "own" : "video");
       toast.success(value ? "Your meetings will use this link" : "Your meetings will use Accountanz video");
       onSaved?.();
     } catch (err) {
@@ -89,9 +99,13 @@ function MeetingLinkForm({ saved, onSaved }: { saved: string | null; onSaved?: (
         </FormField>
       )}
       <p className="text-muted-foreground text-xs">This is filled in for every meeting you request or schedule. You can still change it for a single meeting.</p>
-      <div className="flex justify-end">
-        <SubmitButton pending={save.isPending}>Save</SubmitButton>
-      </div>
+      {/* Save / Cancel only once something differs from what's saved (stays up while saving). */}
+      {(dirty || save.isPending) && (
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" onClick={reset} disabled={save.isPending}>Cancel</Button>
+          <SubmitButton pending={save.isPending}>Save</SubmitButton>
+        </div>
+      )}
     </form>
   );
 }

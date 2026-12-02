@@ -367,9 +367,13 @@ function ProfileForm({ settings, onSave }: { settings: PortalSettings; onSave: (
 function NotificationsForm({ settings }: { settings: PortalSettings }) {
   const update = useUpdateSettings();
   const [prefs, setPrefs] = useState<NotificationPrefs>(settings.notification_prefs);
+  // What's stored; Save / Cancel only show once a switch differs from it.
+  const [savedPrefs, setSavedPrefs] = useState<NotificationPrefs>(settings.notification_prefs);
+  const dirty = PREFS.some((p) => prefs[p.key] !== savedPrefs[p.key]);
   const save = async () => {
     try {
       await update.mutateAsync({ notification_prefs: prefs });
+      setSavedPrefs(prefs);
       toast.success("Notification preferences saved");
     } catch (err) {
       applyApiError(err);
@@ -390,7 +394,12 @@ function NotificationsForm({ settings }: { settings: PortalSettings }) {
           ))}
         </ul>
       </Card>
-      <div className="flex justify-end"><SubmitButton type="button" pending={update.isPending} onClick={() => void save()}>Save settings</SubmitButton></div>
+      {(dirty || update.isPending) && (
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" onClick={() => setPrefs(savedPrefs)} disabled={update.isPending}>Cancel</Button>
+          <SubmitButton type="button" pending={update.isPending} onClick={() => void save()}>Save settings</SubmitButton>
+        </div>
+      )}
     </div>
   );
 }
