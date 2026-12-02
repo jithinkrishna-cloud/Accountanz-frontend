@@ -1,8 +1,10 @@
 "use client";
 
-import { CalendarCheck, CalendarPlus, ExternalLink, X } from "lucide-react";
+import { CalendarCheck, CalendarPlus, Copy, ExternalLink, Video, X } from "lucide-react";
+import { isRoomLink, joinTarget } from "@/features/meetings/lib/meeting-link";
 import { useState } from "react";
 import { MeetingDetailDialog } from "@/features/meetings/components/meeting-detail-dialog";
+import { MeetingRecordingCell } from "@/features/meetings/components/meeting-recording-cell";
 import { toast } from "sonner";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { FilterSelect } from "@/components/shared/filter-select";
@@ -22,6 +24,35 @@ import { formatIsoDateTime, formatLocalDateTime, formatMeetingTime, parseUtc } f
 import type { Meeting, MeetingRequest } from "../types/communication.types";
 import { ScheduleMeetingDialog } from "./schedule-meeting-dialog";
 
+
+/** Where the meeting happens: "Accountanz video" or the outside link's site (meet.google.com), plus a copy button. */
+function MeetingLinkCell({ meeting }: { meeting: Meeting }) {
+  const link = meeting.meeting_link;
+  if (!link) return <span className="text-muted-foreground text-xs">Accountanz video (room being set up)</span>;
+  const room = isRoomLink(link);
+  let site = link;
+  try { site = new URL(link).host; } catch { /* keep the raw link */ }
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      toast.success("Meeting link copied");
+    } catch {
+      toast.error("Couldn't copy. Open the meeting and copy the link from there.");
+    }
+  };
+  return (
+    <div className="flex min-w-0 items-center gap-1">
+      {room ? (
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium"><Video className="text-primary size-3.5" /> Accountanz video</span>
+      ) : (
+        <a href={link} target="_blank" rel="noopener noreferrer" title={link} className="text-primary max-w-45 truncate text-xs hover:underline">{site}</a>
+      )}
+      <Button variant="ghost" size="icon" className="size-7 shrink-0" onClick={() => void copy()} aria-label={`Copy link for ${meeting.title}`} title={link}>
+        <Copy className="size-3.5" />
+      </Button>
+    </div>
+  );
+}
 
 function CancelButton({ portal, meeting }: { portal: StaffPortal; meeting: Meeting }) {
   const cancel = useCancelMeeting(portal);
@@ -139,18 +170,27 @@ export function StaffMeetings({ portal }: { portal: StaffPortal }) {
       ),
     },
     { key: "client", header: "Client", cell: (m) => m.client_name },
+    { key: "link", header: "Link", cell: (m) => <MeetingLinkCell meeting={m} /> },
     { key: "organiser", header: "Organiser", hideOnMobile: true, cell: (m) => <span className="text-muted-foreground">{m.organiser ?? "—"}</span> },
     { key: "attendees", header: "Invited", hideOnMobile: true, cell: (m) => <span className="text-muted-foreground line-clamp-2 max-w-xs text-xs">{m.attendees ?? "—"}</span> },
+    // Recordings: admin only, on past meetings (kept 7 days, Sync pulls the latest from Stream).
+    ...(portal === "admin" && when === "past" ? [{ key: "recording", header: "Recording", cell: (m: Meeting) => <MeetingRecordingCell portal={portal} meeting={m} /> }] : []),
     {
       key: "actions",
       header: "",
       cell: (m) => (
         <div className="flex justify-end gap-1">
-          {when === "upcoming" && (
-            <Button variant="outline" size="sm" asChild>
-              <a href={m.meeting_link ?? `/${portal}/meetings/${m.id}/room`} target={m.meeting_link ? "_blank" : undefined} rel={m.meeting_link ? "noopener noreferrer" : undefined}><ExternalLink className="size-4" /> Join</a>
-            </Button>
-          )}
+          {when === "upcoming" && (() => {
+            // Accountanz video opens the in-app room here; an outside link (Meet, Zoom) opens in a new tab.
+            const j = joinTarget(m.meeting_link, `/${portal}/meetings/${m.id}/room`);
+            return (
+              <Button variant="outline" size="sm" asChild>
+                <a href={j.href} target={j.external ? "_blank" : undefined} rel={j.external ? "noopener noreferrer" : undefined}>
+                  {j.external ? <ExternalLink className="size-4" /> : <Video className="size-4" />} Join
+                </a>
+              </Button>
+            );
+          })()}
           {when === "upcoming" && (m.organiser_id === me?.id || portal === "admin") && parseUtc(m.starts_at) > new Date() && <CancelButton portal={portal} meeting={m} />}
         </div>
       ),

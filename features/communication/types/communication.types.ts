@@ -72,4 +72,11 @@ export interface Meeting {
   organiser_id: number | null;
   organiser: string | null;
   attendees: string | null;
+  /** 1 when the meeting has an Accountanz video room, so it can have a recording. */
+  has_video_room?: 0 | 1;
+  /** not_started | recording | processing | ready | failed */
+  recording_status?: string;
+  recording_url?: string | null;
+  /** When the recording ended (UTC). It's kept 7 days from then. */
+  recording_ended_at?: string | null;
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { MeetingAlerts } from "@/features/meetings/components/meeting-alerts";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import type { Portal, SessionUser } from "@/types/auth";
@@ -95,6 +96,7 @@ export function PortalShell({ portal, user, children }: { portal: Portal; user: 
       </header>
 
       <main className="w-full min-w-0 px-4 py-6 sm:px-6 lg:px-10 lg:py-10">{children}</main>
+      <MeetingAlerts portal={portal} />
     </div>
   );
 }

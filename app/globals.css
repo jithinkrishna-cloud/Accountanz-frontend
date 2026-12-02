@@ -148,3 +148,9 @@
   --sidebar-ring: oklch(0.556 0 0);
   --sidebar-muted: oklch(0.708 0 0);
 }
+/* Meeting room (Stream video): keep the speaker view inside the box. Stream sizes the main tile from its width (16:9),
+   so beside a side bar it grows taller than the room and hides the name label and controls. */
+.az-meeting-room .str-video__speaker-layout__wrapper { min-height: 0; }
+.az-meeting-room .str-video__speaker-layout { min-height: 0; }
+.az-meeting-room .str-video__speaker-layout__spotlight { min-width: 0; height: 100%; align-items: center; }
+.az-meeting-room .str-video__speaker-layout__spotlight .str-video__participant-view { width: auto; height: auto; max-width: 100%; max-height: 100%; }

@@ -20,7 +20,7 @@ export function MeetingJoinPage({ portal, meetingId }: { portal: StaffPortal | "
   };
 
   if (session && me) {
-    return <StreamMeetingRoom apiKey={session.apiKey} token={session.token} callId={session.callId} userId={String(me.id)} userName={me.fullName ?? me.email ?? "User"} onLeave={() => router.back()} />;
+    return <StreamMeetingRoom apiKey={session.apiKey} token={session.token} callId={session.callId} userId={String(me.id)} userName={me.fullName ?? me.email ?? "User"} onLeave={() => router.push(`/${portal}/meetings`)} />;
   }
   return (
     <div className="mx-auto max-w-xl space-y-4 rounded-xl border bg-card p-6">

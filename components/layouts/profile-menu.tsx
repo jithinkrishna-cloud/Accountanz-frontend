@@ -1,6 +1,8 @@
 "use client";
 
-import { ChevronRight, LogOut, Mail, Monitor, Moon, Settings, ShieldCheck, Sun, Video } from "lucide-react";
+import { Bell, ChevronRight, LogOut, Mail, Monitor, Moon, Settings, ShieldCheck, Sun, Video } from "lucide-react";
+import { toast } from "sonner";
+import { alertPermission, askAlertPermission, type AlertPermission } from "@/features/meetings/lib/browser-alerts";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useState, useSyncExternalStore } from "react";
@@ -49,6 +51,15 @@ export function ProfileMenu({ portal, user }: { portal: Portal; user: SessionUse
     () => true,
     () => false,
   );
+  // Browser notification permission for meeting alerts; only readable in the browser, hence `mounted`.
+  const [askedState, setAskedState] = useState<AlertPermission | null>(null);
+  const alertState = askedState ?? (mounted ? alertPermission() : "unsupported");
+  const turnOnAlerts = async () => {
+    const result = await askAlertPermission();
+    setAskedState(result);
+    if (result === "granted") toast.success("Meeting alerts are on");
+    else if (result === "denied") toast.error("Notifications are blocked. Allow them for this site in your browser settings.");
+  };
 
   return (
     <>
@@ -117,6 +128,23 @@ export function ProfileMenu({ portal, user }: { portal: Portal; user: SessionUse
             </span>
             <ChevronRight className="text-muted-foreground size-4" aria-hidden />
           </button>
+          {mounted && alertState !== "unsupported" && (
+            <button
+              type="button"
+              onClick={() => void turnOnAlerts()}
+              disabled={alertState !== "default"}
+              className="hover:bg-accent focus-visible:bg-accent flex items-center gap-3 rounded-md px-3 py-2 text-left text-sm outline-none transition-colors disabled:hover:bg-transparent"
+            >
+              <Bell className="text-muted-foreground size-4" aria-hidden />
+              <span className="min-w-0 flex-1">
+                Meeting alerts
+                <span className="text-muted-foreground block text-xs">
+                  {alertState === "granted" ? "On: a pop-up 10 minutes before your meetings" : alertState === "denied" ? "Blocked. Allow notifications for this site in your browser" : "Get a pop-up before your meetings"}
+                </span>
+              </span>
+              {alertState === "default" && <span className="text-primary text-xs font-medium">Turn on</span>}
+            </button>
+          )}
           {settingsHref && (
             <Link
               href={settingsHref}
