@@ -94,6 +94,8 @@ export interface StaffFolder {
 
 export interface DocumentRequest {
   id: number;
+  /** "CR-10042", derived from the id. */
+  reference: string;
   client_id: number;
   client_name: string;
   description: string;
@@ -102,9 +104,33 @@ export interface DocumentRequest {
   period: string | null;
   status: RequestStatus;
   priority: Priority;
+  /** Who handles it on the team (null = unassigned). */
+  assignee_id: number | null;
+  assignee_name: string | null;
+  /** Messages in the request's conversation. */
+  messages: number;
   task_id: number | null;
   task_title: string | null;
   /** The folder files sent for this request land in ("Nov 2026 / Bank reconciliation / Bank statements"). */
   folder_id: number | null;
   created_at: string;
+}
+
+/** One message in a request's conversation (shared by both portals). */
+export interface RequestMessage {
+  id: number;
+  body: string;
+  created_at: string;
+  author: string | null;
+  author_id: number | null;
+  from_client: 0 | 1;
+}
+
+/** A request as staff open it. */
+export interface DocumentRequestDetail extends Omit<DocumentRequest, "messages"> {
+  can_assign: boolean;
+  can_reply: boolean;
+  /** Who it can be assigned to (only when can_assign). */
+  assignees: { id: number; full_name: string; role: string }[];
+  messages: RequestMessage[];
 }

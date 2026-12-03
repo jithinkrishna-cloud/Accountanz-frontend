@@ -16,6 +16,7 @@ import type {
   PortalProposal,
   PortalReport,
   PortalRequest,
+  PortalRequestConversation,
   PortalSettings,
   PortalTask, PortalTaskDetail,
   PortalTeamMember,
@@ -68,6 +69,8 @@ export const clientPortalService = {
     return api<{ id: number; fulfilled_request: number | null }>("/app/documents", { method: "POST", body });
   },
   requests: () => items<PortalRequest>("/app/requests"),
+  requestConversation: (id: number) => api<PortalRequestConversation>(`/app/requests/${id}/messages`),
+  replyToRequest: (id: number, body: string) => api<PortalRequestConversation>(`/app/requests/${id}/messages`, { method: "POST", body: { body } }),
   task: (id: number) => api<PortalTaskDetail>(`/app/tasks/${id}`),
   tasks: (period?: string) => api<{ period: string; periods: string[]; tasks: PortalTask[] }>("/app/tasks", { query: { period } }),
   createTask: (body: { title: string; description: string | null; due_date: string; checklist: string[] }) =>

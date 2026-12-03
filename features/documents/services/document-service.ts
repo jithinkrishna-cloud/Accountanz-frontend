@@ -1,7 +1,7 @@
 import type { Priority } from "@/components/shared/priority";
 import { api, type Paged } from "@/lib/api-client";
 import type { StaffPortal } from "@/types/auth";
-import type { ClientDocument, DocumentCategory, DocumentRequest, DocumentStatus, Extraction, ExtractionStatus, ExtractionUpdate, RequestStatus, StaffFolder } from "../types/document.types";
+import type { ClientDocument, DocumentCategory, DocumentRequest, DocumentRequestDetail, DocumentStatus, Extraction, ExtractionStatus, ExtractionUpdate, RequestStatus, StaffFolder } from "../types/document.types";
 
 export interface DocumentListParams {
   q?: string;
@@ -58,6 +58,11 @@ export const documentService = {
   createRequest: (portal: StaffPortal, body: NewRequest) => api<DocumentRequest>(`/${portal}/documents/requests`, { method: "POST", body }),
   setRequestPriority: (portal: StaffPortal, id: number, priority: Priority) =>
     api<DocumentRequest>(`/${portal}/documents/requests/${id}/priority`, { method: "PATCH", body: { priority } }),
+  request: (portal: StaffPortal, id: number) => api<DocumentRequestDetail>(`/${portal}/documents/requests/${id}`),
+  replyToRequest: (portal: StaffPortal, id: number, body: string) =>
+    api<DocumentRequestDetail>(`/${portal}/documents/requests/${id}/messages`, { method: "POST", body: { body } }),
+  setRequestAssignee: (portal: StaffPortal, id: number, assigneeId: number) =>
+    api<DocumentRequestDetail>(`/${portal}/documents/requests/${id}/assignee`, { method: "PATCH", body: { assignee_id: assigneeId } }),
   cancelRequest: (portal: StaffPortal, id: number) => api<DocumentRequest>(`/${portal}/documents/requests/${id}/cancel`, { method: "POST" }),
   folders: (portal: StaffPortal, clientId: number) => api<{ items: StaffFolder[] }>(`/${portal}/documents/folders`, { query: { client_id: clientId } }).then((r) => r.items),
   createFolder: (portal: StaffPortal, body: { client_id: number; parent_id: number | null; name: string }) => api<StaffFolder>(`/${portal}/documents/folders`, { method: "POST", body }),

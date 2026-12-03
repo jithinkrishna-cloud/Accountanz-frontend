@@ -109,6 +109,22 @@ export function useFolderActions() {
   };
 }
 
+/** A request's conversation, loaded when its card is opened. */
+export const usePortalRequestConversation = (id: number, enabled: boolean) =>
+  useQuery({ queryKey: K("requests", id, "messages"), queryFn: () => s.requestConversation(id), enabled });
+
+/** The client replies on a request: its conversation and the request list (message counts) refresh. */
+export function useReplyToRequest() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: number; body: string }) => s.replyToRequest(id, body),
+    onSuccess: (data, { id }) => {
+      qc.setQueryData(K("requests", id, "messages"), data);
+      void qc.invalidateQueries({ queryKey: K("requests") });
+    },
+  });
+}
+
 /** Answer a document request with a file already in the Document Centre. */
 export function useAttachToRequest() {
   const onSuccess = useInvalidate("documents", "requests");

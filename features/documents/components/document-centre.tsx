@@ -1,7 +1,8 @@
 "use client";
 
-import { FilePlus2, FileText, Folder, FolderOpen, Upload, X } from "lucide-react";
-import { useState } from "react";
+import { FilePlus2, FileText, Folder, FolderOpen, MessageSquare, Upload, X } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { DataTable, type Column } from "@/components/shared/data-table";
@@ -32,6 +33,7 @@ import {
 } from "../types/document.types";
 import { RequestDocumentsDialog, UploadDocumentDialog } from "./document-dialogs";
 import { ClientInvoices, InvoiceCell, InvoiceDataSheet } from "./invoice-data";
+import { RequestSheet } from "./request-sheet";
 import { DocumentStatusCell, StaffFolderExplorer } from "./staff-folder-explorer";
 
 function Section({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
@@ -140,8 +142,27 @@ const docColumns = (portal: StaffPortal, onOpen: (doc: ClientDocument) => void, 
   { key: "status", header: "Status", cell: (d) => <DocumentStatusCell portal={portal} doc={d} /> },
 ];
 
-const requestColumns = (portal: StaffPortal, openFolder?: (folderId: number, clientId: number) => void): Column<DocumentRequest>[] => [
-  { key: "request", header: "Request", cell: (r) => <span className="font-medium">{r.description}</span> },
+const requestColumns = (portal: StaffPortal, onOpen: (r: DocumentRequest) => void, openFolder?: (folderId: number, clientId: number) => void): Column<DocumentRequest>[] => [
+  {
+    key: "request",
+    header: "Request",
+    cell: (r) => (
+      <div className="max-w-64 min-w-0">
+        <button type="button" onClick={() => onOpen(r)} className="group block max-w-full text-left">
+          <span className="text-muted-foreground block font-mono text-xs">{r.reference}</span>
+          <span className="text-primary block truncate font-medium group-hover:underline">{r.description}</span>
+        </button>
+        <p className="text-muted-foreground flex items-center gap-2 text-xs">
+          <span className="truncate">{r.assignee_name ?? "Unassigned"}</span>
+          {r.messages > 0 && (
+            <span className="inline-flex shrink-0 items-center gap-0.5" aria-label={`${r.messages} message${r.messages === 1 ? "" : "s"}`}>
+              <MessageSquare className="size-3" aria-hidden /> {r.messages}
+            </span>
+          )}
+        </p>
+      </div>
+    ),
+  },
   { key: "priority", header: "Priority", hideOnMobile: true, cell: (r) => <RequestPriorityCell portal={portal} request={r} /> },
   { key: "task", header: "Task", hideOnMobile: true, cell: (r) => <span className="text-muted-foreground">{r.task_title ?? "—"}</span> },
   { key: "client", header: "Client", cell: (r) => r.client_name },
@@ -191,6 +212,20 @@ function ClientList({ clients, value, onChange }: { clients: { value: string; la
   );
 }
 
+/** Opens the request named in ?request=ID (links from notifications), then drops it from the address. */
+function RequestFromLink({ onOpen }: { onOpen: (id: number) => void }) {
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const id = Number(params.get("request"));
+  useEffect(() => {
+    if (!Number.isInteger(id) || id <= 0) return;
+    onOpen(id);
+    router.replace(pathname, { scroll: false });
+  }, [id, onOpen, router, pathname]);
+  return null;
+}
+
 export function DocumentCentre({ portal = "admin" }: { portal?: StaffPortal }) {
   const clients = useStaffClientOptions(portal);
   const [docQ, setDocQ] = useState("");
@@ -205,6 +240,7 @@ export function DocumentCentre({ portal = "admin" }: { portal?: StaffPortal }) {
   const [uploading, setUploading] = useState(false);
   const [viewing, setViewing] = useState<ClientDocument | null>(null);
   const [invoiceDoc, setInvoiceDoc] = useState<number | null>(null);
+  const [openRequest, setOpenRequest] = useState<number | null>(null);
   // The folder open in the explorer (one client selected); null = the client's top level.
   const [folder, setFolder] = useState<number | null>(null);
   const docs = useDocuments(portal, { q: docQ, client_id: clientId, category, status, page: docPage });
@@ -234,7 +270,7 @@ export function DocumentCentre({ portal = "admin" }: { portal?: StaffPortal }) {
       <div className="min-w-0 space-y-6">
         <Section title="Document requests" subtitle="What the team has asked clients for. Uploading against a request marks it fulfilled.">
           <div className="flex flex-col flex-wrap gap-3 border-b p-4 sm:flex-row">
-            <SearchInput value={reqQ} onChange={(v) => { setReqQ(v); setReqPage(1); }} placeholder="Search requests" />
+            <SearchInput value={reqQ} onChange={(v) => { setReqQ(v); setReqPage(1); }} placeholder="Search requests or CR number" />
             <FilterSelect
               allLabel="Open"
               value={reqStatus === "open" ? undefined : reqStatus}
@@ -243,7 +279,7 @@ export function DocumentCentre({ portal = "admin" }: { portal?: StaffPortal }) {
             />
           </div>
           <DataTable
-            columns={requestColumns(portal, openRequestFolder)}
+            columns={requestColumns(portal, (r) => setOpenRequest(r.id), openRequestFolder)}
             rows={requests.data?.items}
             rowKey={(r) => r.id}
             isLoading={requests.isLoading}
@@ -294,6 +330,10 @@ export function DocumentCentre({ portal = "admin" }: { portal?: StaffPortal }) {
       </div>
       <RequestDocumentsDialog portal={portal} open={requesting} onOpenChange={setRequesting} />
       <UploadDocumentDialog portal={portal} open={uploading} onOpenChange={setUploading} />
+      <Suspense fallback={null}>
+        <RequestFromLink onOpen={setOpenRequest} />
+      </Suspense>
+      <RequestSheet portal={portal} requestId={openRequest} onClose={() => setOpenRequest(null)} onOpenFolder={openRequestFolder} />
       <InvoiceDataSheet portal={portal} documentId={invoiceDoc} onClose={() => setInvoiceDoc(null)} />
       <DocumentViewer
         doc={viewing}

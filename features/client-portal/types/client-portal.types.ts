@@ -1,4 +1,5 @@
 import type { Priority } from "@/components/shared/priority";
+import type { RequestMessage } from "@/features/documents/types/document.types";
 import type { TaskRefItem } from "@/components/shared/mention-textarea";
 import type { BusinessType, CompanyFinancialProfile, CompanyStakeholder, CompanyTaxDetails } from "@/features/clients/types/client.types";
 import type { OnboardingServiceRequirements } from "@/features/onboarding/types/onboarding.types";
@@ -82,11 +83,18 @@ export interface PortalFolder {
 
 export interface PortalRequest {
   id: number;
+  /** "CR-10042": quote it when talking to the team. */
+  reference: string;
   description: string;
   due_date: string | null;
   period: string | null;
-  status: "open" | "fulfilled";
+  /** Cancelled requests only appear when they have a conversation (kept readable). */
+  status: "open" | "fulfilled" | "cancelled";
   priority: Priority;
+  /** The team member handling it. */
+  assignee_name: string | null;
+  /** Messages in its conversation. */
+  messages: number;
   requested_by: string | null;
   /** Their role on the company's team (bookkeeper, finance_manager, ...) or at Accountanz (super_admin, ops_admin). */
   requested_by_role: string | null;
@@ -294,4 +302,14 @@ export interface PortalMemberOverview {
   approvals: { id: number; subject: string; status: "pending" | "approved" | "rejected"; created_at: string; decided_at: string | null }[];
   threads: { id: number; subject: string | null; messages: number; last_at: string | null; last_body: string | null; last_author: string | null }[];
   meetings: { id: number; title: string; starts_at: string; ends_at: string; meeting_link: string | null }[];
+}
+
+/** A request's conversation, as the client sees it. */
+export interface PortalRequestConversation {
+  id: number;
+  reference: string;
+  status: PortalRequest["status"];
+  assignee_name: string | null;
+  can_reply: boolean;
+  messages: RequestMessage[];
 }

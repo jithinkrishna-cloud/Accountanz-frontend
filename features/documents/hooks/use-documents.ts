@@ -126,6 +126,32 @@ export function useSetRequestPriority(portal: StaffPortal) {
   });
 }
 
+/** One request with its conversation (null = closed sheet). */
+export const useDocumentRequest = (portal: StaffPortal, id: number | null) =>
+  useQuery({
+    queryKey: [...key(portal), "request", id],
+    queryFn: () => documentService.request(portal, id!),
+    enabled: id !== null,
+  });
+
+export function useReplyToRequest(portal: StaffPortal) {
+  const refresh = useRefresh(portal);
+  return useMutation({
+    mutationFn: ({ id, body }: { id: number; body: string }) =>
+      documentService.replyToRequest(portal, id, body),
+    onSuccess: refresh,
+  });
+}
+
+export function useSetRequestAssignee(portal: StaffPortal) {
+  const refresh = useRefresh(portal);
+  return useMutation({
+    mutationFn: ({ id, assigneeId }: { id: number; assigneeId: number }) =>
+      documentService.setRequestAssignee(portal, id, assigneeId),
+    onSuccess: refresh,
+  });
+}
+
 export function useCancelRequest(portal: StaffPortal) {
   const refresh = useRefresh(portal);
   return useMutation({

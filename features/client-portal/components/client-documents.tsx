@@ -1,16 +1,18 @@
 "use client";
 
 import { PriorityBadge } from "@/components/shared/priority";
-import { Eye, FileText, ListChecks, Upload } from "lucide-react";
+import { ChevronDown, Eye, FileText, ListChecks, MessageSquare, Upload } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatPeriod, humanize, initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { usePortalRequests } from "../hooks/use-client-portal";
+import { RequestConversation } from "@/features/documents/components/request-conversation";
+import { usePortalRequestConversation, usePortalRequests, useReplyToRequest } from "../hooks/use-client-portal";
 import { portalFileUrl } from "../services/client-portal-service";
 import type { PortalRequest } from "../types/client-portal.types";
 import { STAGE_OF, StagePill } from "./client-progress";
@@ -35,10 +37,80 @@ export const REQUESTER_ROLE: Record<string, string> = {
   ops_admin: "Accountanz operations",
 };
 
+/** A request's conversation with the team, folded away until opened. */
+function RequestThread({ request, open, onToggle }: { request: PortalRequest; open: boolean; onToggle: () => void }) {
+  const conv = usePortalRequestConversation(request.id, open);
+  const reply = useReplyToRequest();
+  const isOpen = request.status === "open";
+  const panelId = `conv-${request.id}`;
+  const label = request.messages > 0 ? `Conversation (${request.messages})` : isOpen ? "Ask about this request" : "Conversation";
+  if (!isOpen && request.messages === 0) return null;
+  return (
+    <div className="border-t">
+      <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={panelId} className="hover:bg-muted/40 flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-medium">
+        <MessageSquare className="text-muted-foreground size-4 shrink-0" aria-hidden />
+        <span className="flex-1">{label}</span>
+        <ChevronDown className={cn("text-muted-foreground size-4 transition-transform", open && "rotate-180")} aria-hidden />
+      </button>
+      {open && (
+        <div id={panelId} className="px-4 pb-4">
+          <RequestConversation
+            reference={request.reference}
+            messages={conv.data?.messages}
+            isLoading={conv.isLoading}
+            viewer="client"
+            canReply={conv.data ? conv.data.can_reply : isOpen}
+            closedText={`This request is ${request.status === "cancelled" ? "cancelled" : "done"}, so the conversation is closed. Use Messages to contact your team.`}
+            emptyText={`Questions about this request? Write to ${request.assignee_name ?? "your team"} here.`}
+            pending={reply.isPending}
+            onSend={async (body) => {
+              try {
+                await reply.mutateAsync({ id: request.id, body });
+              } catch (err) {
+                void conv.refetch(); // e.g. it was closed meanwhile
+                throw err;
+              }
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Opens the request named in ?request=ID (links from notifications and emails), then drops it from the address. */
+function RequestFromLink({ onOpen }: { onOpen: (id: number) => void }) {
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const id = Number(params.get("request"));
+  useEffect(() => {
+    if (!Number.isInteger(id) || id <= 0) return;
+    onOpen(id);
+    router.replace(pathname, { scroll: false });
+  }, [id, onOpen, router, pathname]);
+  return null;
+}
+
 function RequestsBody() {
   const q = usePortalRequests();
   const [answering, setAnswering] = useState<PortalRequest | null>(null);
   const [viewing, setViewing] = useState<{ id: number; file_name: string } | null>(null);
+  const [talking, setTalking] = useState<Set<number>>(() => new Set());
+  const toggle = (id: number) => setTalking((t) => { const n = new Set(t); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  // A linked request: its conversation opens straight away; its card scrolls into view once the list is there.
+  const scrollTo = useRef<number | null>(null);
+  const openLinked = useCallback((id: number) => {
+    scrollTo.current = id;
+    setTalking((t) => new Set(t).add(id));
+  }, []);
+  useEffect(() => {
+    const id = scrollTo.current;
+    const card = id !== null ? document.getElementById(`request-${id}`) : null;
+    if (!card) return;
+    card.scrollIntoView({ behavior: "smooth", block: "start" });
+    scrollTo.current = null;
+  }, [talking, q.data]);
   const today = new Date().toISOString().slice(0, 10);
   return (
     <>
@@ -50,17 +122,22 @@ function RequestsBody() {
               {rows.map((r) => {
                 const overdue = r.status === "open" && !!r.due_date && r.due_date < today;
                 return (
-                  <li key={r.id} className="bg-card overflow-hidden rounded-xl border shadow-xs">
+                  <li key={r.id} id={`request-${r.id}`} className="bg-card scroll-mt-20 overflow-hidden rounded-xl border shadow-xs">
                     {/* Header: what's needed, where it stands, and the action */}
                     <div className="bg-muted/40 flex flex-wrap items-center gap-3 border-b px-4 py-3">
                       <FileText className="text-muted-foreground size-4 shrink-0" aria-hidden />
-                      <p className="min-w-0 flex-1 font-medium">{r.description}</p>
+                      <p className="min-w-0 flex-1 basis-48">
+                        <span className="text-muted-foreground block font-mono text-xs">{r.reference}</span>
+                        <span className="font-medium">{r.description}</span>
+                      </p>
                       {r.status === "open" && (r.priority === "urgent" || r.priority === "high") && <PriorityBadge priority={r.priority} pill />}
                       {r.status === "open" ? (
                         <>
                           <StatusBadge status={overdue ? "rejected" : "pending"} label={overdue ? "Overdue" : "Waiting for you"} />
                           <Button size="sm" onClick={() => setAnswering(r)}><Upload className="size-4" /> Upload</Button>
                         </>
+                      ) : r.status === "cancelled" ? (
+                        <StatusBadge status="cancelled" label="Cancelled" />
                       ) : (
                         <StatusBadge status="approved" label="Done" />
                       )}
@@ -83,6 +160,9 @@ function RequestsBody() {
                             <span className="text-muted-foreground">Your accounting team</span>
                           )}
                         </dd>
+                        {r.assignee_name && r.assignee_name !== r.requested_by && (
+                          <dd className="text-muted-foreground mt-1 truncate text-xs">Handled by <span className="text-foreground font-medium">{r.assignee_name}</span></dd>
+                        )}
                       </div>
                       <div className="min-w-0 sm:px-5">
                         <dt className="text-muted-foreground text-[11px] tracking-wide uppercase">For task</dt>
@@ -125,6 +205,7 @@ function RequestsBody() {
                         </ul>
                       )}
                     </div>
+                    <RequestThread request={r} open={talking.has(r.id)} onToggle={() => toggle(r.id)} />
                   </li>
                 );
               })}
@@ -138,6 +219,9 @@ function RequestsBody() {
         downloadUrl={portalFileUrl.document}
         onClose={() => setViewing(null)}
       />
+      <Suspense fallback={null}>
+        <RequestFromLink onOpen={openLinked} />
+      </Suspense>
       <UploadDialog open={answering !== null} onOpenChange={(o) => !o && setAnswering(null)} request={answering} />
     </>
   );
