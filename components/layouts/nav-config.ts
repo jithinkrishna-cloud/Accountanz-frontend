@@ -1,4 +1,5 @@
 import {
+  Timer,
   Gauge,
   ShieldCheck,
   BookOpen,
@@ -90,6 +91,7 @@ export const NAV: Record<Portal, NavGroup[]> = {
         // Switches into the project Workspace (its own layout; "Back to Accountanz" returns here).
         { label: "Workspace", href: "/projects", icon: SquareKanban },
         { label: "Tasks", href: "/admin/tasks", icon: ListTodo },
+        { label: "Timesheets", href: "/admin/timesheets", icon: Timer },
         { label: "Documents", href: "/admin/documents", icon: FolderOpen },
         { label: "Reviews", href: "/admin/reviews", icon: CircleCheck },
         { label: "Month-End Closing", href: "/admin/closing", icon: CalendarCheck },
@@ -145,6 +147,7 @@ export const NAV: Record<Portal, NavGroup[]> = {
       items: [
         { label: "My Dashboard", href: "/team/dashboard", icon: LayoutDashboard },
         { label: "My Tasks", href: "/team/tasks", icon: ListChecks },
+        { label: "Timesheet", href: "/team/timesheet", icon: Timer },
         { label: "Work Queue", href: "/team/queue", icon: Kanban },
         { label: "Workspace", href: "/projects", icon: SquareKanban },
       ],

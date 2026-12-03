@@ -12,7 +12,7 @@ const detailKey = (portal: TaskPortal, id: number) => [portal, "tasks", "detail"
 function useInvalidateTaskViews() {
   const qc = useQueryClient();
   return () => {
-    for (const key of [["admin", "tasks"], ["team", "tasks"], ["admin", "reviews"], ["team", "reviews"], ["admin", "closing"], ["admin", "dashboard"]]) {
+    for (const key of [["admin", "tasks"], ["team", "tasks"], ["team", "timesheet"], ["admin", "timesheet"], ["admin", "reviews"], ["team", "reviews"], ["admin", "closing"], ["admin", "dashboard"]]) {
       void qc.invalidateQueries({ queryKey: key });
     }
   };
