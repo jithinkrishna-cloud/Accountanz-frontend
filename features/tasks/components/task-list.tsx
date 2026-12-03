@@ -79,8 +79,17 @@ function dueText(due: string | null, done: boolean) {
 }
 
 const columns = (portal: TaskPortal, showClient = true): Column<TaskListItem>[] => [
-  { key: "task", header: "Task", cell: (t) => <span className="font-medium">{t.title}</span> },
-  { key: "priority", header: "Priority", hideOnMobile: true, cell: (t) => <PriorityBadge priority={t.priority} pill={t.priority === "urgent" || t.priority === "high"} /> },
+  {
+    key: "task",
+    header: "Task",
+    // Only High and Urgent are flagged; Medium and Low stay quiet (the Priority filter finds any level).
+    cell: (t) => (
+      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="font-medium">{t.title}</span>
+        {(t.priority === "urgent" || t.priority === "high") && <PriorityBadge priority={t.priority} pill />}
+      </span>
+    ),
+  },
   ...(showClient ? [{ key: "client", header: "Client", cell: (t: TaskListItem) => t.client_name }] : []),
   { key: "period", header: "Period", hideOnMobile: true, cell: (t) => <span className="whitespace-nowrap">{formatPeriod(t.period)}</span> },
   ...(portal === "admin"
