@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { applyApiError } from "@/lib/form-errors";
-import { formatDate } from "@/lib/format";
+import { formatIstDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { RequestMessage } from "../types/document.types";
 
@@ -78,7 +78,7 @@ export function RequestConversation({
                 <div className={cn("rounded-xl px-3.5 py-2.5 text-sm break-words whitespace-pre-wrap", ours ? "bg-primary text-primary-foreground" : "bg-muted")}>{m.body}</div>
                 <p className={cn("text-muted-foreground mt-1 text-[11px]", ours && "text-right")}>
                   {m.author ?? "Former user"}
-                  {viewer === "staff" && m.from_client === 1 && " (client)"} · {formatDate(m.created_at, true)}
+                  {viewer === "staff" && m.from_client === 1 && " (client)"} · {formatIstDateTime(m.created_at)}
                 </p>
               </li>
             );

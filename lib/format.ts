@@ -35,6 +35,17 @@ export const parseUtc = (value: string) => new Date(`${value.replace(" ", "T")}Z
 /** A UTC datetime in the viewer's own timezone (IST for users in India). */
 export const formatLocalDateTime = (utc: string) => parseUtc(utc).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 
+const istParts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+/** A UTC datetime as Indian time, in the app's DD-MM-YYYY HH:MM style (same for every viewer, wherever they are). */
+export function formatIstDateTime(utc: string | null | undefined) {
+  if (!utc) return "—";
+  const d = parseUtc(utc);
+  if (Number.isNaN(d.getTime())) return utc;
+  const v = Object.fromEntries(istParts.formatToParts(d).map((x) => [x.type, x.value]));
+  return `${v.day}-${v.month}-${v.year} ${v.hour}:${v.minute}`;
+}
+
 /** An ISO timestamp (with offset, e.g. a proposed meeting time) in the viewer's own timezone. */
 export const formatIsoDateTime = (iso: string) => new Date(iso).toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
