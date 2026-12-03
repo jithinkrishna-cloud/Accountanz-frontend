@@ -399,10 +399,13 @@
   border-radius: 50%;
   background: var(--teal-wash);
   color: var(--teal);
-  display: grid;
+  display: inline-grid;
   place-items: center;
-  font-size: 12px;
-  font-weight: 800;
+  vertical-align: middle;
+}
+.lp-tick-icon {
+  width: 13px;
+  height: 13px;
 }
 
 /* ── Story ── */
@@ -2010,9 +2013,6 @@
   position: sticky;
   left: 20px;
 }
-.lp-compare .lp-tick {
-  display: inline-flex;
-}
 .lp-compare-no {
   color: #a5b0c4;
 }
@@ -2101,4 +2101,49 @@
   .lp-compare td {
     padding: 12px 14px;
   }
+}
+
+/* ── Monthly / yearly price toggle ── */
+.lp-toggle-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: calc(var(--head-gap) * -0.5) 0 28px;
+}
+.lp-toggle {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--sheet);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.lp-toggle-btn {
+  height: 38px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+.lp-toggle-btn:hover {
+  color: var(--ink);
+}
+.lp-toggle-btn[aria-pressed="true"] {
+  background: var(--ink);
+  color: #fff;
+}
+.lp-toggle-note {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.lp-price-sub {
+  margin-top: 2px !important;
+  font-size: 13px;
+  color: var(--ink-soft);
 }

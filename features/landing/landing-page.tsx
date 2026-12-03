@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { LpTick } from "./landing-tick";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useSession } from "@/features/auth/hooks/use-session";
 import { PORTAL_HOME } from "@/lib/constants";
@@ -9,7 +10,7 @@ import { LandingFooter, LandingHeader } from "./landing-chrome";
 import { LandingAi } from "./landing-ai";
 import { usePublicPackages, ROLE_NAME, type PublicPackage } from "./landing-data";
 import { LandingExplore } from "./landing-explore";
-import { ContactSales, PackageCompare } from "./landing-pricing";
+import { ContactSales, inr as rupees, PackageCompare, PriceToggle } from "./landing-pricing";
 import { LandingStory } from "./landing-story";
 
 /* ───────────────────────── Hero voucher ───────────────────────── */
@@ -265,13 +266,7 @@ function MonthClose() {
   );
 }
 
-function Tick() {
-  return (
-    <span className="lp-tick" aria-hidden>
-      ✓
-    </span>
-  );
-}
+const Tick = LpTick;
 
 const CYCLE: Record<PublicPackage["billing_cycle"], string> = { monthly: "a month", quarterly: "a month, billed quarterly", yearly: "a month, billed yearly" };
 const scopeLines = (notes: string | null) =>
@@ -288,6 +283,7 @@ const teamText = (roles: string[]) => {
 
 function Packages({ portal }: { portal: string | null }) {
   const { data, isLoading, error } = usePublicPackages();
+  const [yearly, setYearly] = useState(false);
   if (error) return <p className="lp-empty">Packages couldn&apos;t be loaded. Refresh the page, or sign in to see them in your portal.</p>;
   if (isLoading || !data)
     return (
@@ -299,6 +295,7 @@ function Packages({ portal }: { portal: string | null }) {
   if (data.length === 0) return <p className="lp-empty">Packages are being updated. Create an account and we&apos;ll suggest one for you.</p>;
   return (
     <>
+    <PriceToggle yearly={yearly} onChange={setYearly} />
     <div className="lp-packages" style={{ "--pkg-cols": Math.min(data.length, 3) } as CSSProperties}>
       {data.map((p, i) => {
         const featured = data.length > 1 && i === data.length - 1;
@@ -306,9 +303,18 @@ function Packages({ portal }: { portal: string | null }) {
           <article key={p.name} className={`lp-pkg ${featured ? "lp-pkg-featured" : ""}`}>
             <h3 className="lp-pkg-name lp-display">{p.name}</h3>
             {p.description && <p className="lp-pkg-for">{p.description}</p>}
-            <p className="lp-price">
-              <span className="lp-price-n lp-display">₹{p.monthly_fee.toLocaleString("en-IN")}</span> {CYCLE[p.billing_cycle]}
-            </p>
+            {yearly ? (
+              <>
+                <p className="lp-price">
+                  <span className="lp-price-n lp-display">{rupees(p.monthly_fee * 12)}</span> a year
+                </p>
+                <p className="lp-price-sub">{rupees(p.monthly_fee)} a month × 12</p>
+              </>
+            ) : (
+              <p className="lp-price">
+                <span className="lp-price-n lp-display">{rupees(p.monthly_fee)}</span> {CYCLE[p.billing_cycle]}
+              </p>
+            )}
             {p.services.length > 0 && (
               <>
                 <p className="lp-pkg-label">Included</p>
@@ -340,7 +346,7 @@ function Packages({ portal }: { portal: string | null }) {
         );
       })}
     </div>
-    <PackageCompare packages={data} portal={portal} />
+    <PackageCompare packages={data} portal={portal} yearly={yearly} />
     </>
   );
 }

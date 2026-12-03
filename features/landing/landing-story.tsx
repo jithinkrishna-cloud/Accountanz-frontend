@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { LpTick } from "./landing-tick";
 
 type Chapter = { when: string; title: string; body: string; why: string };
 
@@ -53,7 +54,7 @@ function Visual({ n }: { n: number }) {
         <p className="lp-vis-title">Uploaded this month</p>
         {["Sales invoices, October (14)", "Purchase bills, October (9)", "HDFC statement, October", "Rent receipt, October"].map((d, i) => (
           <div key={d} className="lp-row" style={{ animationDelay: `${0.15 + i * 0.25}s` }}>
-            <span className="lp-tick">✓</span>
+            <LpTick />
             {d}
           </div>
         ))}

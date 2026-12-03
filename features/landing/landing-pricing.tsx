@@ -1,9 +1,31 @@
 "use client";
 
 import Link from "next/link";
+import { LpTick } from "./landing-tick";
 import { ROLE_NAME, usePublicContact, type PublicPackage } from "./landing-data";
 
 const CYCLE: Record<PublicPackage["billing_cycle"], string> = { monthly: "Monthly", quarterly: "Quarterly", yearly: "Yearly" };
+
+export const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+
+/**
+ * Monthly or yearly view of the prices. Yearly is the monthly fee × 12 (no discount): it shows the cost of a year,
+ * it doesn't change how a package is billed.
+ */
+export function PriceToggle({ yearly, onChange }: { yearly: boolean; onChange: (yearly: boolean) => void }) {
+  return (
+    <div className="lp-toggle-row">
+      <div className="lp-toggle" role="group" aria-label="Show prices">
+        {([false, true] as const).map((y) => (
+          <button key={String(y)} type="button" aria-pressed={yearly === y} className="lp-toggle-btn" onClick={() => onChange(y)}>
+            {y ? "Yearly" : "Monthly"}
+          </button>
+        ))}
+      </div>
+      {yearly && <p className="lp-toggle-note">Cost of 12 months. Each package is still billed as shown.</p>}
+    </div>
+  );
+}
 
 /** Every value in the order it first appears, cheapest package first, so the basics come before the extras. */
 const union = (lists: string[][]) => [...new Set(lists.flat())];
@@ -11,9 +33,7 @@ const union = (lists: string[][]) => [...new Set(lists.flat())];
 function Mark({ on }: { on: boolean }) {
   return on ? (
     <>
-      <span className="lp-tick" aria-hidden>
-        ✓
-      </span>
+      <LpTick />
       <span className="lp-sr">Included</span>
     </>
   ) : (
@@ -30,7 +50,7 @@ function Mark({ on }: { on: boolean }) {
  * Packages side by side: price, services, the team and scope. Built only from the package data on the cards above,
  * so it can never disagree with them.
  */
-export function PackageCompare({ packages, portal }: { packages: PublicPackage[]; portal: string | null }) {
+export function PackageCompare({ packages, portal, yearly = false }: { packages: PublicPackage[]; portal: string | null; yearly?: boolean }) {
   if (packages.length < 2) return null;
   const services = union(packages.map((p) => p.services));
   const roles = union(packages.map((p) => p.team_roles));
@@ -56,8 +76,8 @@ export function PackageCompare({ packages, portal }: { packages: PublicPackage[]
               {packages.map((p) => (
                 <th key={p.name} scope="col">
                   <span className="lp-compare-name">{p.name}</span>
-                  <span className="lp-compare-price">₹{p.monthly_fee.toLocaleString("en-IN")}</span>
-                  <span className="lp-compare-per">a month</span>
+                  <span className="lp-compare-price">{inr(yearly ? p.monthly_fee * 12 : p.monthly_fee)}</span>
+                  <span className="lp-compare-per">{yearly ? "a year" : "a month"}</span>
                 </th>
               ))}
             </tr>
@@ -131,7 +151,7 @@ export function PackageCompare({ packages, portal }: { packages: PublicPackage[]
           </tfoot>
         </table>
       </div>
-      <p className="lp-compare-note">Prices are per month, plus GST.</p>
+      <p className="lp-compare-note">{yearly ? "Yearly prices are 12 × the monthly fee, plus GST." : "Prices are per month, plus GST."}</p>
     </div>
   );
 }

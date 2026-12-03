@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { LpTick } from "./landing-tick";
 import { useSession } from "@/features/auth/hooks/use-session";
 import { ApiError } from "@/lib/api-client";
 import { PORTAL_HOME } from "@/lib/constants";
@@ -46,13 +47,7 @@ const ROLE_INFO: Record<string, RoleInfo> = {
 /** The team role a package needs for this person (reviewers cover the finance manager seat). */
 const seat = (role: string) => (role === "reviewer" ? "finance_manager" : role);
 
-function Tick() {
-  return (
-    <span className="lp-tick" aria-hidden>
-      ✓
-    </span>
-  );
-}
+const Tick = LpTick;
 
 /** Public profile of one verified accountant: /accountants/[slug]. */
 export function AccountantProfile({ slug, fontClass }: { slug: string; fontClass: string }) {
