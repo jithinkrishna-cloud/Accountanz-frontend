@@ -63,6 +63,7 @@ export function LandingFooter() {
               {s.label}
             </Link>
           ))}
+          <Link href="/#contact">Contact</Link>
           <Link href="/login">Sign in</Link>
         </nav>
         <p className="lp-foot-copy">© 2026 Accountanz</p>

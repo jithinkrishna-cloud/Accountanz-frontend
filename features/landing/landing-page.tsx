@@ -9,6 +9,7 @@ import { LandingFooter, LandingHeader } from "./landing-chrome";
 import { LandingAi } from "./landing-ai";
 import { usePublicPackages, ROLE_NAME, type PublicPackage } from "./landing-data";
 import { LandingExplore } from "./landing-explore";
+import { ContactSales, PackageCompare } from "./landing-pricing";
 import { LandingStory } from "./landing-story";
 
 /* ───────────────────────── Hero voucher ───────────────────────── */
@@ -297,7 +298,8 @@ function Packages({ portal }: { portal: string | null }) {
     );
   if (data.length === 0) return <p className="lp-empty">Packages are being updated. Create an account and we&apos;ll suggest one for you.</p>;
   return (
-    <div className="lp-packages">
+    <>
+    <div className="lp-packages" style={{ "--pkg-cols": Math.min(data.length, 3) } as CSSProperties}>
       {data.map((p, i) => {
         const featured = data.length > 1 && i === data.length - 1;
         return (
@@ -338,6 +340,8 @@ function Packages({ portal }: { portal: string | null }) {
         );
       })}
     </div>
+    <PackageCompare packages={data} portal={portal} />
+    </>
   );
 }
 
@@ -464,6 +468,7 @@ export function LandingPage({ fontClass }: { fontClass: string }) {
           <div className="lp-wrap">
             <Head title="Choose how much we handle" sub="Pick a package when you create your account. You can move to another package later from your portal." />
             <Packages portal={portal} />
+            <ContactSales portal={portal} />
           </div>
         </section>
 

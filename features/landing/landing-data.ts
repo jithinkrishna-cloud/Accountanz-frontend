@@ -24,6 +24,13 @@ export interface PublicPackage {
   services: string[];
 }
 
+/** From GET /api/public/contact: the firm's published e-mail and phone (Settings). Blank ones are null. */
+export interface PublicContact {
+  company_name: string;
+  email: string | null;
+  phone: string | null;
+}
+
 const FIVE_MIN = 5 * 60_000;
 
 export const usePublicAccountants = () =>
@@ -45,6 +52,13 @@ export const usePublicPackages = () =>
   useQuery({
     queryKey: ["public", "packages"],
     queryFn: () => api<{ items: PublicPackage[] }>("/public/packages").then((r) => r.items),
+    staleTime: FIVE_MIN,
+  });
+
+export const usePublicContact = () =>
+  useQuery({
+    queryKey: ["public", "contact"],
+    queryFn: () => api<PublicContact>("/public/contact"),
     staleTime: FIVE_MIN,
   });
 
