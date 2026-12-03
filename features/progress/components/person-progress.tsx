@@ -1,16 +1,12 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, CircleCheck, Mail, Pencil, Phone, Undo2 } from "lucide-react";
+import { ArrowLeft, Mail, Pencil, Phone } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
-import { KpiCard } from "@/components/shared/kpi-card";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState, ErrorState } from "@/components/shared/states";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BarChart } from "@/features/analytics/components/bar-chart";
-import { TaskDetailSheet } from "@/features/tasks/components/task-detail-sheet";
 import { ROLE_LABELS } from "@/lib/constants";
 import { formatDate, formatINR, formatLocalDateTime, formatPeriod, humanize, initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -19,6 +15,7 @@ import { usePersonProgress } from "../hooks/use-progress";
 import { useQueryState } from "../hooks/use-query-state";
 import type { PersonProgress, PersonTaskView } from "../types/progress.types";
 import { PeriodSelect } from "./period-select";
+import { PersonOverview } from "./person-overview";
 import { PersonTasks } from "./person-tasks";
 
 const TAB_KEYS = ["overview", "tasks", "clients", "profile"] as const;
@@ -54,7 +51,6 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-const shortMonth = (p: string) => formatPeriod(p).split(" ")[0]!;
 const Num = ({ v, warn }: { v: number; warn?: boolean }) => (
   <span className={cn("tabular-nums", v === 0 ? "text-muted-foreground" : warn && "text-destructive font-medium")}>{v}</span>
 );
@@ -131,7 +127,7 @@ export function PersonProgressView({ id }: { id: number }) {
       </div>
       </div>
 
-      {tab === "overview" && <Overview data={data} showTasks={showTasks} showClients={() => setTab("clients")} />}
+      {tab === "overview" && <PersonOverview data={data} showTasks={showTasks} showClients={() => setTab("clients")} />}
       {tab === "tasks" && (
         <PersonTasks
           userId={p.user_id}
@@ -140,121 +136,6 @@ export function PersonProgressView({ id }: { id: number }) {
       )}
       {tab === "clients" && <Clients data={data} />}
       {tab === "profile" && <Profile data={data} profileHref={profileHref} />}
-    </>
-  );
-}
-
-function Overview({ data, showTasks, showClients }: { data: PersonProgress; showTasks: (v: PersonTaskView) => void; showClients: () => void }) {
-  const [openTask, setOpenTask] = useState<number | null>(null);
-  const { person: p, trend, open_tasks, recent_reviews } = data;
-  const month = formatPeriod(data.period);
-  const card = (onClick: () => void, el: React.ReactNode) => (
-    <button type="button" onClick={onClick} className="rounded-xl text-left focus-visible:ring-2 focus-visible:outline-none [&>*]:hover:border-primary/40 [&>*]:h-full [&>*]:transition-colors">
-      {el}
-    </button>
-  );
-
-  return (
-    <>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {card(() => showTasks("open"), (
-          <KpiCard
-            label="Open tasks"
-            value={p.open_tasks}
-            details={[
-              { label: "Overdue", value: <span className={p.overdue ? "text-destructive" : undefined}>{p.overdue}</span> },
-              { label: "Awaiting review", value: p.awaiting_review },
-            ]}
-          />
-        ))}
-        {card(() => showTasks("approved"), (
-          <KpiCard
-            label={`Approved · ${month}`}
-            value={p.approved}
-            details={[
-              { label: "Returned", value: p.returned },
-              { label: "Approval rate", value: p.approval_rate == null ? "—" : `${p.approval_rate}%` },
-            ]}
-          />
-        ))}
-        <KpiCard label={`Hours logged · ${month}`} value={p.hours} />
-        {card(showClients, <KpiCard label="Clients" value={p.active_clients} details={[{ label: "Tasks to review", value: p.to_review }]} />)}
-      </div>
-
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        <Panel title="Approved tasks" subtitle="Last 6 months.">
-          <BarChart title="Approved tasks per month" bars={trend.map((t) => ({ key: t.month, label: shortMonth(t.month), value: t.approved }))} format={(v) => String(v)} />
-        </Panel>
-        <Panel title="Hours logged" subtitle="Last 6 months.">
-          <BarChart title="Hours logged per month" bars={trend.map((t) => ({ key: t.month, label: shortMonth(t.month), value: t.hours }))} format={(v) => `${v} h`} />
-        </Panel>
-      </div>
-
-      <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Panel
-          title="Needs attention"
-          subtitle="Overdue first, then the nearest due dates."
-          action={
-            <button type="button" onClick={() => showTasks("open")} className="text-primary inline-flex items-center gap-1 text-sm font-medium hover:underline">
-              View all tasks <ArrowRight className="size-3.5" aria-hidden />
-            </button>
-          }
-        >
-          {open_tasks.length === 0 ? (
-            <EmptyState title="Nothing open" description="All their tasks are approved." />
-          ) : (
-            <ul className="-my-2 divide-y">
-              {open_tasks.slice(0, 8).map((t) => (
-                <li key={t.id}>
-                  <button type="button" onClick={() => setOpenTask(t.id)} className="hover:bg-muted/50 -mx-2 flex w-[calc(100%+1rem)] items-start justify-between gap-3 rounded-md px-2 py-2.5 text-left">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">{t.title}</p>
-                      <p className="text-muted-foreground truncate text-xs">{t.client_name} · {formatPeriod(t.period)}</p>
-                    </div>
-                    <div className="flex shrink-0 flex-col items-end gap-1">
-                      <StatusBadge status={t.status} />
-                      {t.due_date && (
-                        <span className={cn("text-xs", t.overdue ? "text-destructive font-medium" : "text-muted-foreground")}>
-                          {t.overdue ? "Overdue · " : "Due "}{formatDate(t.due_date)}
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-
-        <Panel title="Recent reviews" subtitle="The latest decisions on their work.">
-          {recent_reviews.length === 0 ? (
-            <EmptyState title="No reviews yet" />
-          ) : (
-            <ul className="-my-2 divide-y">
-              {recent_reviews.map((r) => (
-                <li key={r.id}>
-                  <button type="button" onClick={() => setOpenTask(r.task_id)} className="hover:bg-muted/50 -mx-2 flex w-[calc(100%+1rem)] items-start gap-2 rounded-md px-2 py-2.5 text-left">
-                    {r.decision === "approved" ? (
-                      <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-label="Approved" />
-                    ) : (
-                      <Undo2 className="text-warning mt-0.5 size-4 shrink-0" aria-label="Returned" />
-                    )}
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">{r.task_title}</p>
-                      <p className="text-muted-foreground text-xs">
-                        {r.decision === "approved" ? "Approved" : "Returned"}
-                        {r.reviewer_name && ` by ${r.reviewer_name}`} · {r.client_name} · {formatLocalDateTime(r.created_at)}
-                      </p>
-                      {r.comments && <p className="text-muted-foreground mt-1 line-clamp-2 text-xs italic">&ldquo;{r.comments}&rdquo;</p>}
-                    </div>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-      </div>
-      <TaskDetailSheet portal="admin" taskId={openTask} onClose={() => setOpenTask(null)} />
     </>
   );
 }

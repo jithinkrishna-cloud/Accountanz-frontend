@@ -46,6 +46,8 @@ export interface PersonProgress {
   trend: { month: string; approved: number; returned: number; hours: number }[];
   open_tasks: { id: number; title: string; client_id: number; client_name: string; period: string; status: string; due_date: string | null; overdue: boolean }[];
   recent_reviews: { id: number; task_id: number; task_title: string; client_name: string; decision: "approved" | "returned"; comments: string | null; reviewer_name: string | null; created_at: string }[];
+  /** Tasks due on each day of the selected month, by state; days with none are left out. */
+  daily: { date: string; completed: number; in_progress: number; overdue: number; not_started: number }[];
 }
 
 export interface FirmClient {
