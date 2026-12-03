@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { FormField } from "@/components/shared/form-field";
 import { ErrorState } from "@/components/shared/states";
+import { PriorityBadge } from "@/components/shared/priority";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { Button } from "@/components/ui/button";
@@ -145,6 +146,7 @@ export function TaskDetailSheet({ portal, taskId, onClose }: { portal: TaskPorta
               <SheetHeader className="px-5 pt-5 pb-4">
                 <div className="flex flex-wrap items-center gap-2 pr-8">
                   <StatusBadge status={task.status} />
+                  <PriorityBadge priority={task.priority} pill />
                   <span className="bg-secondary rounded px-1.5 py-0.5 text-xs">{task.creation_source === "manual" ? "One-off" : "Template"}</span>
                   {!task.client_visible && <span className="text-muted-foreground text-xs">Internal only</span>}
                 </div>

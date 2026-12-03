@@ -6,9 +6,15 @@ export type ItemType = "task" | "bug" | "story" | "subtask";
 export type Priority = "highest" | "high" | "medium" | "low" | "lowest";
 
 export const ITEM_TYPES: ItemType[] = ["task", "bug", "story", "subtask"];
-export const PRIORITIES: Priority[] = ["highest", "high", "medium", "low", "lowest"];
+/**
+ * Workspace items store five levels; the app shows them on the four-level scale used for tasks and requests
+ * (highest → Urgent, lowest → Low). Pickers and filters offer the four; "lowest" stays readable as Low.
+ */
+export const PRIORITIES: Priority[] = ["highest", "high", "medium", "low"];
 export const ITEM_TYPE_LABELS: Record<ItemType, string> = { task: "Task", bug: "Bug", story: "Story", subtask: "Subtask" };
-export const PRIORITY_LABELS: Record<Priority, string> = { highest: "Highest", high: "High", medium: "Medium", low: "Low", lowest: "Lowest" };
+export const PRIORITY_LABELS: Record<Priority, string> = { highest: "Urgent", high: "High", medium: "Medium", low: "Low", lowest: "Low" };
+/** A stored priority as it is shown and picked: "lowest" reads as Low. */
+export const shownPriority = (p: Priority): Priority => (p === "lowest" ? "low" : p);
 export const SPACE_ROLE_LABELS: Record<SpaceRole, string> = { admin: "Administrator", member: "Member" };
 export const CATEGORY_LABELS: Record<StatusCategory, string> = { todo: "To do", in_progress: "In progress", done: "Done" };
 

@@ -1,3 +1,4 @@
+import type { Priority } from "@/components/shared/priority";
 export const DOCUMENT_CATEGORIES = ["sales_invoice", "purchase_bill", "receipt", "bank_statement", "gst", "other"] as const;
 export type DocumentCategory = (typeof DOCUMENT_CATEGORIES)[number];
 export const DOCUMENT_STATUSES = ["new", "reviewed", "rejected"] as const;
@@ -100,6 +101,7 @@ export interface DocumentRequest {
   due_date: string | null;
   period: string | null;
   status: RequestStatus;
+  priority: Priority;
   task_id: number | null;
   task_title: string | null;
   /** The folder files sent for this request land in ("Nov 2026 / Bank reconciliation / Bank statements"). */

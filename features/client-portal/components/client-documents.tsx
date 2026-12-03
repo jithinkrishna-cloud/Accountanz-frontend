@@ -1,5 +1,6 @@
 "use client";
 
+import { PriorityBadge } from "@/components/shared/priority";
 import { Eye, FileText, ListChecks, Upload } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -54,6 +55,7 @@ function RequestsBody() {
                     <div className="bg-muted/40 flex flex-wrap items-center gap-3 border-b px-4 py-3">
                       <FileText className="text-muted-foreground size-4 shrink-0" aria-hidden />
                       <p className="min-w-0 flex-1 font-medium">{r.description}</p>
+                      {r.status === "open" && (r.priority === "urgent" || r.priority === "high") && <PriorityBadge priority={r.priority} pill />}
                       {r.status === "open" ? (
                         <>
                           <StatusBadge status={overdue ? "rejected" : "pending"} label={overdue ? "Overdue" : "Waiting for you"} />

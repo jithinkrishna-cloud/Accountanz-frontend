@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FormField } from "@/components/shared/form-field";
+import { PRIORITIES, PriorityBadge } from "@/components/shared/priority";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -29,6 +30,7 @@ const blank = (): TaskFormValues => ({
   reviewer_id: "",
   period: "",
   due_date: "",
+  priority: "medium",
   client_visible: true,
   checklist: "",
 });
@@ -42,6 +44,7 @@ const fromTask = (t: TaskDetail): TaskFormValues => ({
   reviewer_id: t.reviewer_id ? String(t.reviewer_id) : "",
   period: t.period,
   due_date: t.due_date ?? "",
+  priority: t.priority,
   client_visible: t.client_visible,
   checklist: t.checklist.map((c) => c.text).join("\n"),
 });
@@ -55,7 +58,7 @@ interface Props {
   onSaved?: (task: TaskDetail) => void;
 }
 
-const FIELDS = ["client_id", "engagement_id", "title", "description", "assignee_id", "reviewer_id", "period", "due_date", "client_visible", "checklist"];
+const FIELDS = ["client_id", "engagement_id", "title", "description", "assignee_id", "reviewer_id", "period", "due_date", "priority", "client_visible", "checklist"];
 
 export function TaskFormDialog({ portal, open, onOpenChange, task, onSaved }: Props) {
   const editing = !!task;
@@ -169,6 +172,16 @@ export function TaskFormDialog({ portal, open, onOpenChange, task, onSaved }: Pr
           </FormField>
           <FormField id="period" label="Period" error={errors.period?.message} hint="Counts towards this month's closing.">
             <Input id="period" type="month" aria-invalid={!!errors.period} {...register("period")} />
+          </FormField>
+          <FormField id="priority" label="Priority" error={errors.priority?.message} hint="High and Urgent tasks due today show under Priority today.">
+            <Controller control={control} name="priority" render={({ field }) => (
+              <Select value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger id="priority" className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {PRIORITIES.map((p) => <SelectItem key={p} value={p}><PriorityBadge priority={p} /></SelectItem>)}
+                </SelectContent>
+              </Select>
+            )} />
           </FormField>
           <FormField id="checklist" label="Checklist" error={errors.checklist?.message} hint="One point per line." className="sm:col-span-2">
             <Textarea id="checklist" rows={4} disabled={templateLocked} aria-invalid={!!errors.checklist} {...register("checklist")} />

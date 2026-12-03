@@ -15,7 +15,9 @@ import { useStaffClientOptions } from "@/features/workspace/hooks/use-workspace"
 import { applyApiError } from "@/lib/form-errors";
 import { formatDate, formatPeriod, humanize } from "@/lib/format";
 import type { StaffPortal } from "@/types/auth";
-import { useCancelRequest, useDocumentRequests, useDocuments } from "../hooks/use-documents";
+import { useCancelRequest, useDocumentRequests, useDocuments, useSetRequestPriority } from "../hooks/use-documents";
+import { PRIORITIES, PRIORITY_LABEL, PriorityBadge, type Priority } from "@/components/shared/priority";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { documentFileUrl } from "../services/document-service";
 import {
   CATEGORY_LABELS,
@@ -41,6 +43,32 @@ function Section({ title, subtitle, children }: { title: string; subtitle: strin
       </header>
       {children}
     </section>
+  );
+}
+
+/** Open requests: pick a priority in place. Fulfilled and cancelled ones just show theirs. */
+function RequestPriorityCell({ portal, request }: { portal: StaffPortal; request: DocumentRequest }) {
+  const set = useSetRequestPriority(portal);
+  const badge = <PriorityBadge priority={request.priority} pill={request.priority === "urgent" || request.priority === "high"} />;
+  if (request.status !== "open") return badge;
+  return (
+    <Select
+      value={request.priority}
+      disabled={set.isPending}
+      onValueChange={(v) =>
+        void set.mutateAsync({ id: request.id, priority: v as Priority }).then(
+          () => toast.success(`Priority set to ${PRIORITY_LABEL[v as Priority]}`),
+          (err: unknown) => applyApiError(err),
+        )
+      }
+    >
+      <SelectTrigger size="sm" className="h-7 w-[7.5rem] border-transparent bg-transparent px-1.5 shadow-none hover:border-input" aria-label={`Priority of ${request.description}`} onClick={(e) => e.stopPropagation()}>
+        <SelectValue>{badge}</SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        {PRIORITIES.map((p) => <SelectItem key={p} value={p}><PriorityBadge priority={p} /></SelectItem>)}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -114,6 +142,7 @@ const docColumns = (portal: StaffPortal, onOpen: (doc: ClientDocument) => void, 
 
 const requestColumns = (portal: StaffPortal, openFolder?: (folderId: number, clientId: number) => void): Column<DocumentRequest>[] => [
   { key: "request", header: "Request", cell: (r) => <span className="font-medium">{r.description}</span> },
+  { key: "priority", header: "Priority", hideOnMobile: true, cell: (r) => <RequestPriorityCell portal={portal} request={r} /> },
   { key: "task", header: "Task", hideOnMobile: true, cell: (r) => <span className="text-muted-foreground">{r.task_title ?? "—"}</span> },
   { key: "client", header: "Client", cell: (r) => r.client_name },
   { key: "period", header: "Period", hideOnMobile: true, cell: (r) => (r.period ? formatPeriod(r.period) : "—") },

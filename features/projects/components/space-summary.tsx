@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatLocalDateTime, parseUtc } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useSummary } from "../hooks/use-projects";
-import { ITEM_TYPE_LABELS, PRIORITIES, SPACE_ROLE_LABELS, type StatusCategory, type Summary } from "../types/project.types";
+import { ITEM_TYPE_LABELS, PRIORITIES, shownPriority, SPACE_ROLE_LABELS, type StatusCategory, type Summary } from "../types/project.types";
 import { InvitePeopleButton } from "./invite-people";
 import { AssigneeFilter, PriorityIcon, StatusPill, TypeIcon, UserAvatar } from "./project-ui";
 import { useSpaceCtx } from "./space-layout";
@@ -346,7 +346,9 @@ export function SpaceSummary() {
   const total = data.counts?.total ?? 0;
   const done = data.byStatus.filter((s) => s.category === "done").reduce((n, s) => n + s.count, 0);
   const pct = total ? Math.round((done / total) * 100) : 0;
-  const byPriority = new Map(data.byPriority.map((p) => [p.priority, p.count]));
+  // "lowest" counts as Low on the four-level scale.
+  const byPriority = new Map<string, number>();
+  for (const p of data.byPriority) byPriority.set(shownPriority(p.priority), (byPriority.get(shownPriority(p.priority)) ?? 0) + Number(p.count));
   const sprint = data.activeSprint;
   const focusedName = members.find((m) => m.user_id === focused)?.full_name;
 

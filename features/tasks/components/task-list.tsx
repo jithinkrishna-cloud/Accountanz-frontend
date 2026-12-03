@@ -5,6 +5,7 @@ import { useState } from "react";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { FilterSelect } from "@/components/shared/filter-select";
 import { PageHeader } from "@/components/shared/page-header";
+import { PRIORITY_OPTIONS, PriorityBadge, type Priority } from "@/components/shared/priority";
 import { SearchInput } from "@/components/shared/search-input";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
@@ -26,10 +27,12 @@ const SOURCE_LABEL: Record<TaskSource, string> = { template: "Monthly (auto)", m
 
 const VIEWS: { id: TaskView | "all"; label: string; hint: string; tone?: string }[] = [
   { id: "overdue", label: "Overdue", hint: "Past the due date and not done", tone: "text-red-600 dark:text-red-400" },
+  { id: "priority_today", label: "Priority today", hint: "High or Urgent, due today or already late", tone: "text-orange-600 dark:text-orange-400" },
+  { id: "not_started", label: "Yet to start", hint: "To do: nobody has started them", tone: "text-violet-600 dark:text-violet-400" },
   { id: "due_week", label: "Due in 7 days", hint: "Open, due within the next week", tone: "text-amber-600 dark:text-amber-400" },
   { id: "review", label: "Waiting for review", hint: "Submitted, needs a reviewer" },
   { id: "open", label: "All open", hint: "To do, in progress or returned" },
-  { id: "done", label: "Done", hint: "Approved" },
+  { id: "done", label: "Completed", hint: "Approved", tone: "text-emerald-600 dark:text-emerald-400" },
   { id: "all", label: "Everything", hint: "Every task, any status" },
 ];
 
@@ -37,7 +40,7 @@ const VIEWS: { id: TaskView | "all"; label: string; hint: string; tone?: string 
 function ViewTiles({ value, counts, onChange }: { value: TaskView | "all"; counts?: TaskViewCounts; onChange: (v: TaskView | "all") => void }) {
   const total = counts ? counts.open + counts.review + counts.done : undefined;
   return (
-    <div role="tablist" aria-label="Task views" className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+    <div role="tablist" aria-label="Task views" className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4 2xl:grid-cols-8">
       {VIEWS.map((v) => {
         const n = v.id === "all" ? total : counts?.[v.id];
         const selected = value === v.id;
@@ -77,6 +80,7 @@ function dueText(due: string | null, done: boolean) {
 
 const columns = (portal: TaskPortal, showClient = true): Column<TaskListItem>[] => [
   { key: "task", header: "Task", cell: (t) => <span className="font-medium">{t.title}</span> },
+  { key: "priority", header: "Priority", hideOnMobile: true, cell: (t) => <PriorityBadge priority={t.priority} pill={t.priority === "urgent" || t.priority === "high"} /> },
   ...(showClient ? [{ key: "client", header: "Client", cell: (t: TaskListItem) => t.client_name }] : []),
   { key: "period", header: "Period", hideOnMobile: true, cell: (t) => <span className="whitespace-nowrap">{formatPeriod(t.period)}</span> },
   ...(portal === "admin"
@@ -140,6 +144,7 @@ export function TaskList({ portal = "admin" }: { portal?: TaskPortal }) {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<TaskStatus>();
   const [source, setSource] = useState<TaskSource>();
+  const [priority, setPriority] = useState<Priority>();
   const [scope, setScope] = useState<"mine" | "clients">("mine");
   // Open work first; "Everything" shows all tasks.
   const [view, setView] = useState<TaskView | "all">("open");
@@ -150,8 +155,8 @@ export function TaskList({ portal = "admin" }: { portal?: TaskPortal }) {
   const [generating, setGenerating] = useState(false);
   const [creating, setCreating] = useState(false);
   const [openTaskId, setOpenTaskId] = useState<number | null>(null);
-  const query = useTasks({ q, status, source, page, view: view === "all" ? undefined : view, ...(grouped && !clientId ? { group: "client" as const, pageSize: 100 } : {}), scope: portal === "team" ? scope : undefined, client_id: clientId }, portal);
-  const filtered = !!(q || status || source || view !== "all");
+  const query = useTasks({ q, status, source, priority, page, view: view === "all" ? undefined : view, ...(grouped && !clientId ? { group: "client" as const, pageSize: 100 } : {}), scope: portal === "team" ? scope : undefined, client_id: clientId }, portal);
+  const filtered = !!(q || status || source || priority || view !== "all");
 
   const header =
     portal === "admin" ? (
@@ -203,6 +208,7 @@ export function TaskList({ portal = "admin" }: { portal?: TaskPortal }) {
               {grouped ? "Grouped by client" : "Group by client"}
             </Button>
           )}
+          <FilterSelect allLabel="All priorities" value={priority} onChange={(v) => { setPriority(v as Priority | undefined); setPage(1); }} options={PRIORITY_OPTIONS} />
           <FilterSelect allLabel="All sources" value={source} onChange={(v) => { setSource(v as TaskSource | undefined); setPage(1); }} options={TASK_SOURCES.map((s) => ({ value: s, label: SOURCE_LABEL[s] }))} />
         </div>
         {grouped && !clientId ? (

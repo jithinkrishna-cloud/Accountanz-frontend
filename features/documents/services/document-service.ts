@@ -1,3 +1,4 @@
+import type { Priority } from "@/components/shared/priority";
 import { api, type Paged } from "@/lib/api-client";
 import type { StaffPortal } from "@/types/auth";
 import type { ClientDocument, DocumentCategory, DocumentRequest, DocumentStatus, Extraction, ExtractionStatus, ExtractionUpdate, RequestStatus, StaffFolder } from "../types/document.types";
@@ -27,6 +28,7 @@ export interface NewRequest {
   due_date: string | null;
   /** The task this request is for (optional); the client sees it on the request. */
   task_id?: number | null;
+  priority?: Priority;
 }
 
 /** Same-origin URL; the browser sends the auth cookie, the API checks access and streams the private file. */
@@ -54,6 +56,8 @@ export const documentService = {
   },
   requests: (portal: StaffPortal, params: RequestListParams) => api<Paged<DocumentRequest>>(`/${portal}/documents/requests`, { query: { ...params } }),
   createRequest: (portal: StaffPortal, body: NewRequest) => api<DocumentRequest>(`/${portal}/documents/requests`, { method: "POST", body }),
+  setRequestPriority: (portal: StaffPortal, id: number, priority: Priority) =>
+    api<DocumentRequest>(`/${portal}/documents/requests/${id}/priority`, { method: "PATCH", body: { priority } }),
   cancelRequest: (portal: StaffPortal, id: number) => api<DocumentRequest>(`/${portal}/documents/requests/${id}/cancel`, { method: "POST" }),
   folders: (portal: StaffPortal, clientId: number) => api<{ items: StaffFolder[] }>(`/${portal}/documents/folders`, { query: { client_id: clientId } }).then((r) => r.items),
   createFolder: (portal: StaffPortal, body: { client_id: number; parent_id: number | null; name: string }) => api<StaffFolder>(`/${portal}/documents/folders`, { method: "POST", body }),

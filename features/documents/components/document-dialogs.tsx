@@ -6,6 +6,7 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { FormField } from "@/components/shared/form-field";
+import { PRIORITIES, PriorityBadge } from "@/components/shared/priority";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -28,6 +29,7 @@ const requestSchema = z.object({
   period: z.string(),
   due_date: z.string(),
   task_id: z.string().min(1, "Pick the task this is for"),
+  priority: z.enum(PRIORITIES),
 });
 type RequestValues = z.infer<typeof requestSchema>;
 
@@ -52,16 +54,16 @@ function RequestForm({ portal, clientId, task, onDone }: { portal: StaffPortal; 
   const create = useCreateRequest(portal);
   const { register, control, handleSubmit, setError, setValue, formState: { errors } } = useForm<RequestValues>({
     resolver: zodResolver(requestSchema),
-    defaultValues: { client_id: task ? String(task.clientId) : clientId ? String(clientId) : "", description: "", period: task?.period ?? thisMonth(), due_date: "", task_id: task ? String(task.id) : "" },
+    defaultValues: { client_id: task ? String(task.clientId) : clientId ? String(clientId) : "", description: "", period: task?.period ?? thisMonth(), due_date: "", task_id: task ? String(task.id) : "", priority: "medium" },
   });
   const chosenClient = Number(useWatch({ control, name: "client_id" })) || null;
   const onSubmit = handleSubmit(async (v) => {
     try {
-      await create.mutateAsync({ client_id: Number(v.client_id), description: v.description, period: v.period || null, due_date: v.due_date || null, task_id: Number(v.task_id) });
+      await create.mutateAsync({ client_id: Number(v.client_id), description: v.description, period: v.period || null, due_date: v.due_date || null, task_id: Number(v.task_id), priority: v.priority });
       toast.success("Request sent. The client has been emailed.");
       onDone();
     } catch (err) {
-      applyApiError(err, setError, ["client_id", "description", "period", "due_date", "task_id"]);
+      applyApiError(err, setError, ["client_id", "description", "period", "due_date", "task_id", "priority"]);
     }
   });
   return (
@@ -101,6 +103,16 @@ function RequestForm({ portal, clientId, task, onDone }: { portal: StaffPortal; 
         </FormField>
         <FormField id="req-due" label="Needed by" hint="Optional" error={errors.due_date?.message}>
           <Input id="req-due" type="date" {...register("due_date")} />
+        </FormField>
+        <FormField id="req-priority" label="Priority" hint="The client sees High and Urgent." error={errors.priority?.message}>
+          <Controller control={control} name="priority" render={({ field }) => (
+            <Select value={field.value} onValueChange={field.onChange}>
+              <SelectTrigger id="req-priority" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {PRIORITIES.map((p) => <SelectItem key={p} value={p}><PriorityBadge priority={p} /></SelectItem>)}
+              </SelectContent>
+            </Select>
+          )} />
         </FormField>
       </form>
       <DialogFooter>

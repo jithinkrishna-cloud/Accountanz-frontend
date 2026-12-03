@@ -1,3 +1,4 @@
+import type { Priority } from "@/components/shared/priority";
 import type { TaskRefItem } from "@/components/shared/mention-textarea";
 import type { BusinessType, CompanyFinancialProfile, CompanyStakeholder, CompanyTaxDetails } from "@/features/clients/types/client.types";
 import type { OnboardingServiceRequirements } from "@/features/onboarding/types/onboarding.types";
@@ -85,6 +86,7 @@ export interface PortalRequest {
   due_date: string | null;
   period: string | null;
   status: "open" | "fulfilled";
+  priority: Priority;
   requested_by: string | null;
   /** Their role on the company's team (bookkeeper, finance_manager, ...) or at Accountanz (super_admin, ops_admin). */
   requested_by_role: string | null;

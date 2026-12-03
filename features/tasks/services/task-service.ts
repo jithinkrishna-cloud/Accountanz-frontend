@@ -1,3 +1,4 @@
+import type { Priority } from "@/components/shared/priority";
 import { api, type Paged } from "@/lib/api-client";
 import type { ItemFormOutput, TaskFormOutput, TemplateFormOutput, WorkLogFormOutput } from "../schemas/task.schema";
 import type { GenerationResult, TaskClientSummary, TaskDetail, TaskListItem, TaskOptions, TaskSource, TaskStatus, TaskTemplate, TaskTemplateItem } from "../types/task.types";
@@ -12,6 +13,7 @@ export interface TaskListParams {
   source?: TaskSource;
   scope?: "mine" | "clients";
   client_id?: number;
+  priority?: Priority;
   view?: TaskView;
   group?: "client";
   pageSize?: number;
@@ -19,7 +21,7 @@ export interface TaskListParams {
 }
 
 /** Quick views: what needs attention first. */
-export type TaskView = "open" | "overdue" | "due_week" | "review" | "done";
+export type TaskView = "open" | "overdue" | "due_week" | "not_started" | "priority_today" | "review" | "done";
 export type TaskViewCounts = Record<TaskView, number>;
 
 const toBody = (v: TaskFormOutput) => ({

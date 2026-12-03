@@ -1,3 +1,5 @@
+import type { Priority } from "@/components/shared/priority";
+
 export const TASK_STATUSES = ["todo", "in_progress", "submitted", "returned", "approved"] as const;
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 
@@ -18,6 +20,7 @@ export interface TaskListItem {
   title: string;
   period: string;
   status: TaskStatus;
+  priority: Priority;
   due_date: string | null;
   client_id: number;
   client_name: string;
@@ -40,6 +43,7 @@ export interface TaskDetail {
   description: string | null;
   checklist: { text: string; done: boolean }[];
   status: TaskStatus;
+  priority: Priority;
   due_date: string | null;
   client_visible: boolean;
   submitted_at: string | null;

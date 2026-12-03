@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PRIORITIES } from "@/components/shared/priority";
 import { RECURRENCES } from "../types/task.types";
 
 // Mirrors backend tasks/task.validation.ts and task-templates/task-template.validation.ts.
@@ -34,6 +35,7 @@ export const taskFormSchema = z
     reviewer_id: z.string().min(1, "Pick a reviewer"),
     period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Pick a month"),
     due_date: z.iso.date("Pick a due date"),
+    priority: z.enum(PRIORITIES, { error: "Pick a priority" }),
     client_visible: z.boolean(),
     checklist: z
       .string()

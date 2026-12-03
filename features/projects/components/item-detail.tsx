@@ -30,7 +30,7 @@ import {
   useUploadAttachment,
 } from "../hooks/use-projects";
 import { projectService } from "../services/project-service";
-import { ITEM_TYPE_LABELS, ITEM_TYPES, PRIORITIES, type ItemDetail, type ItemPatch } from "../types/project.types";
+import { ITEM_TYPE_LABELS, ITEM_TYPES, PRIORITIES, shownPriority, type ItemDetail, type ItemPatch } from "../types/project.types";
 import { DURATION_HINT, formatMinutes, parseDuration } from "../duration";
 import { DetailRow, InlineInput, InlineSelect } from "./item-fields";
 import { LogTimeDialog, TimeTrackingBar, WorklogList } from "./time-tracking";
@@ -131,7 +131,7 @@ function SubtaskRow({ subtask: s, onOpen }: { subtask: ItemDetail["subtasks"][nu
       <div className="flex shrink-0 items-center gap-1">
         <InlineSelect
           label={`Priority of ${s.key}`}
-          value={s.priority}
+          value={shownPriority(s.priority)}
           options={PRIORITIES.map((p) => ({ value: p, label: <PriorityIcon priority={p} withLabel /> }))}
           onChange={(v) => v && save({ priority: v })}
           className="h-7 w-32 text-xs"
@@ -412,7 +412,7 @@ function DetailsPanel({ item, save }: { item: ItemDetail; save: (p: ItemPatch) =
         <DetailRow label="Assignee"><InlineSelect label="Assignee" value={item.assignee_id} noneLabel="Unassigned" options={withCurrent(item.assignee_id, item.assignee_name)} onChange={(v) => void save({ assignee_id: v })} /></DetailRow>
         <DetailRow label="Reporter"><InlineSelect label="Reporter" value={item.reporter_id} noneLabel="None" options={withCurrent(item.reporter_id, item.reporter_name)} onChange={(v) => void save({ reporter_id: v })} /></DetailRow>
         <DetailRow label="Priority">
-          <InlineSelect label="Priority" value={item.priority} options={PRIORITIES.map((p) => ({ value: p, label: <PriorityIcon priority={p} withLabel /> }))} onChange={(v) => v && void save({ priority: v })} />
+          <InlineSelect label="Priority" value={shownPriority(item.priority)} options={PRIORITIES.map((p) => ({ value: p, label: <PriorityIcon priority={p} withLabel /> }))} onChange={(v) => v && void save({ priority: v })} />
         </DetailRow>
         <DetailRow label="Type">
           <InlineSelect

@@ -1,6 +1,6 @@
 "use client";
 
-import { Bookmark, Bug, CheckSquare, ChevronDown, ChevronsDown, ChevronsUp, ChevronUp, Equal, GitBranch, User } from "lucide-react";
+import { Bookmark, Bug, CheckSquare, ChevronDown, ChevronsUp, ChevronUp, Equal, GitBranch, User } from "lucide-react";
 import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CATEGORY_LABELS, ITEM_TYPE_LABELS, PRIORITY_LABELS, type ItemType, type Member, type Priority, type StatusCategory } from "../types/project.types";
@@ -22,7 +22,7 @@ const PRIORITY_ICON: Record<Priority, { icon: typeof Equal; className: string }>
   high: { icon: ChevronUp, className: "text-orange-600" },
   medium: { icon: Equal, className: "text-amber-500" },
   low: { icon: ChevronDown, className: "text-sky-600" },
-  lowest: { icon: ChevronsDown, className: "text-sky-500" },
+  lowest: { icon: ChevronDown, className: "text-sky-600" }, // shown as Low
 };
 
 export function PriorityIcon({ priority, withLabel, className }: { priority: Priority; withLabel?: boolean; className?: string }) {
