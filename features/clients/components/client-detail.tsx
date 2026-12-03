@@ -1,6 +1,7 @@
 "use client";
 
 import { OpenInJournl } from "@/components/shared/open-in-journl";
+import { JournlConnectionPanel } from "@/features/journl/components/journl-connection-panel";
 import {
   ArrowLeft,
   Pencil,
@@ -576,7 +577,8 @@ export function ClientDetailView({ id }: { id: number }) {
             )}
           </Section>
           <Section title="JournL">
-            <p className="text-muted-foreground mb-2 text-sm">
+            <JournlConnectionPanel clientId={client.id} />
+            <p className="text-muted-foreground mt-4 mb-2 text-sm">
               The client invites accountants to their books in JournL directly.
             </p>
             <OpenInJournl />
