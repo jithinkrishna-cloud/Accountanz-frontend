@@ -70,7 +70,7 @@ const columns: Column<Job>[] = [
     key: "job",
     header: "Job",
     cell: (j) => (
-      <div className="max-w-72 min-w-0">
+      <div className="w-64 min-w-0 whitespace-normal">
         <p className="font-medium">{j.label}</p>
         <p className="text-muted-foreground font-mono text-xs">{j.job_key} · {every(j.recurring_seconds)}</p>
       </div>
