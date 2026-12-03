@@ -1,5 +1,6 @@
 "use client";
 
+import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { ChevronRight, ChevronsLeft, ChevronsRight, Menu } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -90,7 +91,8 @@ export function PortalShell({ portal, user, children }: { portal: Portal; user: 
             </>
           )}
         </nav>
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-1">
+          <NotificationBell />
           <ProfileMenu portal={portal} user={user} />
         </div>
       </header>

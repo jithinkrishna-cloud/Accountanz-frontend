@@ -1,5 +1,6 @@
 "use client";
 
+import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { ArrowLeft, ChevronsLeft, ChevronsRight, LayoutGrid, Menu, Plus, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -114,7 +115,8 @@ function Shell({ children }: { children: React.ReactNode }) {
           <Menu className="size-5" />
         </Button>
         <span className="text-muted-foreground text-sm">Workspace</span>
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-1">
+          <NotificationBell />
           <ProfileMenu portal={user.portal} user={user} />
         </div>
       </header>
