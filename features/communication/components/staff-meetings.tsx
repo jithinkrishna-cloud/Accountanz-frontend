@@ -146,11 +146,13 @@ function MeetingRequestsPanel({ portal, clientId, onSchedule, onDecline }: { por
   );
 }
 
-export function StaffMeetings({ portal }: { portal: StaffPortal }) {
+/** `clientId` fixes the list to one client (the client workspace tab): no page header or client filter then. */
+export function StaffMeetings({ portal, clientId: fixedClient }: { portal: StaffPortal; clientId?: string }) {
   const clients = useStaffClientOptions(portal);
   const { data: me } = useSession();
   const [when, setWhen] = useState<"upcoming" | "past">("upcoming");
-  const [clientId, setClientId] = useState<string>();
+  const [chosenClient, setClientId] = useState<string>();
+  const clientId = fixedClient ?? chosenClient;
   const [page, setPage] = useState(1);
   const [scheduling, setScheduling] = useState(false);
   const [fromRequest, setFromRequest] = useState<MeetingRequest>();
@@ -199,11 +201,15 @@ export function StaffMeetings({ portal }: { portal: StaffPortal }) {
 
   return (
     <>
-      <PageHeader
-        title="Meetings"
-        description="Meetings with clients. Clients see them in their portal."
-        actions={<Button onClick={() => { setFromRequest(undefined); setScheduling(true); }}><CalendarPlus className="size-4" /> Schedule meeting</Button>}
-      />
+      {fixedClient ? (
+        <div className="mb-4 flex justify-end"><Button onClick={() => { setFromRequest(undefined); setScheduling(true); }}><CalendarPlus className="size-4" /> Schedule meeting</Button></div>
+      ) : (
+        <PageHeader
+          title="Meetings"
+          description="Meetings with clients. Clients see them in their portal."
+          actions={<Button onClick={() => { setFromRequest(undefined); setScheduling(true); }}><CalendarPlus className="size-4" /> Schedule meeting</Button>}
+        />
+      )}
       <MeetingRequestsPanel portal={portal} clientId={clientId} onSchedule={(r) => { setFromRequest(r); setScheduling(true); }} onDecline={setDeclining} />
       <section className="bg-card rounded-xl border shadow-xs">
         <div className="flex flex-col flex-wrap gap-3 border-b p-4 sm:flex-row sm:items-center">
@@ -221,7 +227,7 @@ export function StaffMeetings({ portal }: { portal: StaffPortal }) {
               </button>
             ))}
           </div>
-          <FilterSelect allLabel="All clients" value={clientId} onChange={(v) => { setClientId(v); setPage(1); }} options={clients.data ?? []} />
+          {!fixedClient && <FilterSelect allLabel="All clients" value={clientId} onChange={(v) => { setClientId(v); setPage(1); }} options={clients.data ?? []} />}
         </div>
         <DataTable
           columns={columns}
@@ -235,7 +241,7 @@ export function StaffMeetings({ portal }: { portal: StaffPortal }) {
         />
       </section>
       <MeetingDetailDialog meeting={detail} open={!!detail} onOpenChange={(o) => !o && setDetail(null)} joinHref={detail ? (detail.meeting_link ?? `/${portal}/meetings/${detail.id}/room`) : null} />
-      <ScheduleMeetingDialog portal={portal} request={fromRequest} open={scheduling} onOpenChange={setScheduling} />
+      <ScheduleMeetingDialog portal={portal} clientId={fixedClient ? Number(fixedClient) : undefined} request={fromRequest} open={scheduling} onOpenChange={setScheduling} />
       <DeclineDialog portal={portal} request={declining} onClose={() => setDeclining(null)} />
     </>
   );

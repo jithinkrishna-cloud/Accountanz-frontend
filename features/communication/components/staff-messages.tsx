@@ -146,13 +146,15 @@ function Conversation({ portal, threadId, onBack }: { portal: StaffPortal; threa
   );
 }
 
-export function StaffMessages({ portal }: { portal: StaffPortal }) {
+/** `clientId` fixes the list to one client (the client workspace tab): no page header or client filter then. */
+export function StaffMessages({ portal, clientId: fixedClient }: { portal: StaffPortal; clientId?: string }) {
   const clients = useStaffClientOptions(portal);
   const { data: me } = useSession();
   /** Client / internal conversations, or every conversation where I'm @mentioned. */
   const [tab, setTab] = useState<ThreadVisibility | "mentions">("client");
   const visibility: ThreadVisibility = tab === "internal" ? "internal" : "client";
-  const [clientId, setClientId] = useState<string>();
+  const [chosenClient, setClientId] = useState<string>();
+  const clientId = fixedClient ?? chosenClient;
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<number | null>(null);
   const [composing, setComposing] = useState(false);
@@ -161,11 +163,15 @@ export function StaffMessages({ portal }: { portal: StaffPortal }) {
 
   return (
     <>
-      <PageHeader
-        title="Messages"
-        description="Conversations with clients, and internal discussion about them."
-        actions={<Button onClick={() => setComposing(true)}><MessageSquarePlus className="size-4" /> New conversation</Button>}
-      />
+      {fixedClient ? (
+        <div className="mb-4 flex justify-end"><Button onClick={() => setComposing(true)}><MessageSquarePlus className="size-4" /> New conversation</Button></div>
+      ) : (
+        <PageHeader
+          title="Messages"
+          description="Conversations with clients, and internal discussion about them."
+          actions={<Button onClick={() => setComposing(true)}><MessageSquarePlus className="size-4" /> New conversation</Button>}
+        />
+      )}
       <div className="bg-card grid min-h-[32rem] overflow-hidden rounded-xl border shadow-xs lg:grid-cols-[22rem_1fr]">
         <aside className={cn("flex min-h-0 flex-col border-r", selected !== null && "hidden lg:flex")}>
           <div className="space-y-3 border-b p-3">
@@ -183,7 +189,7 @@ export function StaffMessages({ portal }: { portal: StaffPortal }) {
                 </button>
               ))}
             </div>
-            <FilterSelect allLabel="All clients" value={clientId} onChange={(v) => { setClientId(v); setPage(1); }} options={clients.data ?? []} className="w-full" />
+            {!fixedClient && <FilterSelect allLabel="All clients" value={clientId} onChange={(v) => { setClientId(v); setPage(1); }} options={clients.data ?? []} className="w-full" />}
           </div>
           {threads.error ? (
             <ErrorState error={threads.error} onRetry={() => void threads.refetch()} />
@@ -216,7 +222,7 @@ export function StaffMessages({ portal }: { portal: StaffPortal }) {
           )}
         </div>
       </div>
-      <NewThreadDialog portal={portal} visibility={visibility} open={composing} onOpenChange={setComposing} onCreated={(id) => setSelected(id)} />
+      <NewThreadDialog portal={portal} clientId={fixedClient ? Number(fixedClient) : undefined} visibility={visibility} open={composing} onOpenChange={setComposing} onCreated={(id) => setSelected(id)} />
     </>
   );
 }

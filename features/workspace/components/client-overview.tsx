@@ -3,6 +3,7 @@
 import { OpenInJournl } from "@/components/shared/open-in-journl";
 import { ArrowLeft, CalendarPlus, CircleCheck, FilePlus2, FileText, MessageSquarePlus, Upload } from "lucide-react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { PageHeader } from "@/components/shared/page-header";
 import { ErrorState } from "@/components/shared/states";
@@ -18,6 +19,7 @@ import { NewReportDialog } from "@/features/reports/components/new-report-dialog
 import { ACCOUNTING_SOFTWARE_LABELS } from "@/lib/constants";
 import { formatDate, humanize } from "@/lib/format";
 import { useClientOverview } from "../hooks/use-workspace";
+import { ClientTabBar, ClientTabBody, isClientTab, type ClientTab } from "./client-workspace-tabs";
 
 type Action = "request" | "upload" | "message" | "meeting" | "approval" | "report" | null;
 
@@ -42,6 +44,13 @@ function Fact({ label, value }: { label: string; value: React.ReactNode }) {
 export function ClientOverviewView({ id }: { id: number }) {
   const { data, isLoading, error, refetch } = useClientOverview(id);
   const [action, setAction] = useState<Action>(null);
+  // The open tab lives in the URL (?tab=tasks) so it survives a refresh and can be linked to.
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const requested = params.get("tab");
+  const tab: ClientTab = isClientTab(requested) ? requested : "overview";
+  const setTab = (t: ClientTab) => router.replace(t === "overview" ? pathname : `${pathname}?tab=${t}`, { scroll: false });
   const close = (o: boolean) => !o && setAction(null);
 
   const back = (
@@ -57,7 +66,12 @@ export function ClientOverviewView({ id }: { id: number }) {
     <>
       {back}
       <PageHeader title={client.name} description={client.legal_name} actions={<StatusBadge status={client.status} />} />
+      <ClientTabBar value={tab} onChange={setTab} />
 
+      {tab !== "overview" ? (
+        <ClientTabBody tab={tab} clientId={id} />
+      ) : (
+      <>
       <div className="mb-6 flex flex-wrap gap-2">
         <Button onClick={() => setAction("request")}><FilePlus2 className="size-4" /> Request documents</Button>
         <Button variant="outline" onClick={() => setAction("upload")}><Upload className="size-4" /> Upload</Button>
@@ -140,6 +154,8 @@ export function ClientOverviewView({ id }: { id: number }) {
           </Card>
         </div>
       </div>
+      </>
+      )}
 
       <RequestDocumentsDialog portal="team" clientId={id} open={action === "request"} onOpenChange={close} />
       <UploadDocumentDialog portal="team" clientId={id} open={action === "upload"} onOpenChange={close} />

@@ -56,11 +56,13 @@ interface Props {
   /** Editing an existing task; omit to create a one-off task. */
   task?: TaskDetail;
   onSaved?: (task: TaskDetail) => void;
+  /** New task: start with this client chosen (the client workspace). */
+  defaultClientId?: number;
 }
 
 const FIELDS = ["client_id", "engagement_id", "title", "description", "assignee_id", "reviewer_id", "period", "due_date", "priority", "client_visible", "checklist"];
 
-export function TaskFormDialog({ portal, open, onOpenChange, task, onSaved }: Props) {
+export function TaskFormDialog({ portal, open, onOpenChange, task, onSaved, defaultClientId }: Props) {
   const editing = !!task;
   const templateLocked = task?.creation_source === "template";
   const create = useCreateTask(portal);
@@ -76,8 +78,8 @@ export function TaskFormDialog({ portal, open, onOpenChange, task, onSaved }: Pr
   const options = useTaskOptions(portal, clientId ? Number(clientId) : undefined, open);
 
   useEffect(() => {
-    if (open) reset(task ? fromTask(task) : blank());
-  }, [open, task, reset]);
+    if (open) reset(task ? fromTask(task) : { ...blank(), client_id: defaultClientId ? String(defaultClientId) : blank().client_id });
+  }, [open, task, reset, defaultClientId]);
 
   // The period follows the due date's month until the user picks one themselves.
   useEffect(() => {

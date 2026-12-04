@@ -147,19 +147,23 @@ function ClientNav({ scope, value, onChange, portal }: { scope: "mine" | "client
   );
 }
 
-export function TaskList({ portal = "admin" }: { portal?: TaskPortal }) {
+/** `clientId` fixes the list to one client (the client workspace tab): no page header or client navigation then. */
+export function TaskList({ portal = "admin", clientId: fixedClient }: { portal?: TaskPortal; clientId?: number }) {
   const { data: user } = useSession();
   const isManager = !!user && MANAGER_ROLES.includes(user.role);
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<TaskStatus>();
   const [source, setSource] = useState<TaskSource>();
   const [priority, setPriority] = useState<Priority>();
-  const [scope, setScope] = useState<"mine" | "clients">("mine");
+  // In a client workspace a manager starts on the whole team's tasks for that client (the server still limits
+  // bookkeepers to their own).
+  const [scope, setScope] = useState<"mine" | "clients">(fixedClient && isManager ? "clients" : "mine");
   // Open work first; "Everything" shows all tasks.
   const [view, setView] = useState<TaskView | "all">("open");
   // Admin list is grouped by client by default; a toggle shows the flat list.
   const [grouped, setGrouped] = useState(portal === "admin");
-  const [clientId, setClientId] = useState<number>();
+  const [chosenClient, setClientId] = useState<number>();
+  const clientId = fixedClient ?? chosenClient;
   const [page, setPage] = useState(1);
   const [generating, setGenerating] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -167,7 +171,9 @@ export function TaskList({ portal = "admin" }: { portal?: TaskPortal }) {
   const query = useTasks({ q, status, source, priority, page, view: view === "all" ? undefined : view, ...(grouped && !clientId ? { group: "client" as const, pageSize: 100 } : {}), scope: portal === "team" ? scope : undefined, client_id: clientId }, portal);
   const filtered = !!(q || status || source || priority || view !== "all");
 
-  const header =
+  const header = fixedClient ? (
+    <div className="mb-4 flex justify-end"><Button onClick={() => setCreating(true)}><Plus className="size-4" /> New task</Button></div>
+  ) :
     portal === "admin" ? (
       <PageHeader
         title="Task Management"
@@ -200,14 +206,14 @@ export function TaskList({ portal = "admin" }: { portal?: TaskPortal }) {
               onClick={() => { setScope(s); setClientId(undefined); setPage(1); }}
               className={cn("rounded-md px-3 py-1.5 text-sm font-medium", scope === s ? "bg-card shadow-xs" : "text-muted-foreground hover:text-foreground")}
             >
-              {s === "mine" ? "Assigned to me" : "All my clients"}
+              {s === "mine" ? "Assigned to me" : fixedClient ? "Whole team" : "All my clients"}
             </button>
           ))}
         </div>
       )}
       <ViewTiles value={view} counts={query.data?.counts} onChange={(v) => { setView(v); setStatus(undefined); setPage(1); }} />
-      <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
-      <ClientNav portal={portal} scope={scope} value={clientId} onChange={(id) => { setClientId(id); setPage(1); }} />
+      <div className={cn("grid gap-4", !fixedClient && "lg:grid-cols-[260px_minmax(0,1fr)]")}>
+      {!fixedClient && <ClientNav portal={portal} scope={scope} value={clientId} onChange={(id) => { setClientId(id); setPage(1); }} />}
       <div className="bg-card min-w-0 rounded-xl border shadow-xs">
         <div className="flex flex-col gap-3 border-b p-4 sm:flex-row">
           <SearchInput value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="Search tasks" />
@@ -260,7 +266,7 @@ export function TaskList({ portal = "admin" }: { portal?: TaskPortal }) {
       </div>
       </div>
       {portal === "admin" && <GenerateTasksDialog open={generating} onOpenChange={setGenerating} />}
-      <TaskFormDialog portal={portal} open={creating} onOpenChange={setCreating} onSaved={(t) => setOpenTaskId(t.id)} />
+      <TaskFormDialog portal={portal} defaultClientId={fixedClient} open={creating} onOpenChange={setCreating} onSaved={(t) => setOpenTaskId(t.id)} />
       <TaskDetailSheet portal={portal} taskId={openTaskId} onClose={() => setOpenTaskId(null)} />
     </>
   );

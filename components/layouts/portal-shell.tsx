@@ -57,7 +57,8 @@ function SidebarNav({ portal, collapsed = false, onNavigate }: { portal: Portal;
   );
 }
 
-export function PortalShell({ portal, user, children }: { portal: Portal; user: SessionUser; children: React.ReactNode }) {
+/** `headerExtra` sits in the top bar before the notifications bell (the team portal's client switcher). */
+export function PortalShell({ portal, user, headerExtra, children }: { portal: Portal; user: SessionUser; headerExtra?: React.ReactNode; children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const pathname = usePathname();
@@ -92,6 +93,7 @@ export function PortalShell({ portal, user, children }: { portal: Portal; user: 
           )}
         </nav>
         <div className="ml-auto flex items-center gap-1">
+          {headerExtra}
           <NotificationBell />
           <ProfileMenu portal={portal} user={user} />
         </div>
