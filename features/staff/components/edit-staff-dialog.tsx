@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { FormField } from "@/components/shared/form-field";
@@ -18,6 +18,8 @@ import { editFormSchema, type EditFormOutput, type EditFormValues } from "../sch
 import type { StaffUpdate } from "../services/staff-service";
 import { ROLES_BY_TYPE, VERIFICATION_STATUSES, type StaffMember } from "../types/staff.types";
 import { PendingInvite } from "./pending-invite";
+import { AccountantPicker } from "./staff-people-cards";
+import { ApiError } from "@/lib/api-client";
 
 const toValues = (m: StaffMember): EditFormValues => ({
   full_name: m.full_name,
@@ -51,7 +53,9 @@ function toUpdate(v: EditFormOutput, member: StaffMember): StaffUpdate {
 
 export function EditStaffDialog({ member, onOpenChange }: { member: StaffMember | null; onOpenChange: (o: boolean) => void }) {
   const update = useUpdateStaff(member?.user_id ?? 0);
-  const { register, control, handleSubmit, reset, setError, formState: { errors } } = useForm<EditFormValues, unknown, EditFormOutput>({
+  const [handoverTo, setHandoverTo] = useState<number | null>(null);
+  const [handoverError, setHandoverError] = useState<string | null>(null);
+  const { register, control, handleSubmit, reset, setError, watch, formState: { errors } } = useForm<EditFormValues, unknown, EditFormOutput>({
     resolver: zodResolver(editFormSchema),
   });
 
@@ -61,10 +65,17 @@ export function EditStaffDialog({ member, onOpenChange }: { member: StaffMember 
 
   if (!member) return null;
   const isAccountant = member.staff_type === "accountant";
+  // Disabling or rejecting someone who still has clients or open work: someone must take it over.
+  const leaving =
+    isAccountant &&
+    ((watch("status") === "disabled" && member.status !== "disabled") || (watch("verification_status") === "rejected" && member.verification_status !== "rejected"));
 
   const onSubmit = handleSubmit(async (values) => {
     try {
-      const saved = await update.mutateAsync(toUpdate(values, member));
+      setHandoverError(null);
+      const body = toUpdate(values, member);
+      if (leaving && handoverTo) body.handover_to = handoverTo;
+      const saved = await update.mutateAsync(body);
       toast.success(
         saved.ended_assignments
           ? `Changes saved. ${member.full_name} was signed out and ${saved.ended_assignments} assignment(s) ended.`
@@ -72,7 +83,9 @@ export function EditStaffDialog({ member, onOpenChange }: { member: StaffMember 
       );
       onOpenChange(false);
     } catch (err) {
-      applyApiError(err, setError, Object.keys(values));
+      const handover = err instanceof ApiError ? err.fieldErrors.handover_to?.[0] : undefined;
+      if (handover) setHandoverError(handover);
+      else applyApiError(err, setError, Object.keys(values));
     }
   });
 
@@ -116,6 +129,17 @@ export function EditStaffDialog({ member, onOpenChange }: { member: StaffMember 
           >
             {select("verification_status", VERIFICATION_STATUSES.map((s) => ({ value: s, label: humanize(s) })))}
           </FormField>
+          {leaving && (
+            <FormField
+              id="handover_to"
+              label="Hand over work to"
+              error={handoverError ?? undefined}
+              hint={`Takes over ${member.full_name}'s client roles, open tasks and pending reviews, so nothing is left without an owner. Needed when they still have work.`}
+              className="sm:col-span-2"
+            >
+              <AccountantPicker id="handover_to" value={handoverTo} onChange={(v) => { setHandoverTo(v); setHandoverError(null); }} exclude={member.user_id} />
+            </FormField>
+          )}
           {isAccountant && (
             <FormField id="hourly_rate" label="Hourly rate (₹)" error={errors.hourly_rate?.message}>
               <Input id="hourly_rate" type="number" inputMode="decimal" min={0} {...register("hourly_rate")} />

@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, ChevronRight, FileUp, ListChecks, Mail, MessageSquare, Phone, Stamp, Video } from "lucide-react";
+import { BadgeCheck, CalendarDays, CalendarOff, GraduationCap, ChevronRight, FileUp, ListChecks, Mail, MessageSquare, Phone, Stamp, Video } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { ErrorState } from "@/components/shared/states";
@@ -124,7 +124,7 @@ function TasksSection({ tasks, userId, isOwner }: { tasks: Task[]; userId: numbe
   );
 }
 
-function OverviewBody({ data, isOwner }: { data: PortalMemberOverview; isOwner: boolean }) {
+function OverviewBody({ data, isOwner, profile }: { data: PortalMemberOverview; isOwner: boolean; profile?: PortalTeamMember }) {
   const { member, tasks, requests, approvals, threads, meetings } = data;
   const first = firstName(member.full_name);
   const openTasks = tasks.filter((t) => STAGE_OF[t.status] < 3);
@@ -152,6 +152,7 @@ function OverviewBody({ data, isOwner }: { data: PortalMemberOverview; isOwner: 
             {member.phone && <a href={`tel:${member.phone}`} className="inline-flex items-center gap-1 hover:underline"><Phone className="size-3.5" aria-hidden /> {member.phone}</a>}
             <span>On your account since {formatDate(member.since)}</span>
           </div>
+          {profile && <Credentials profile={profile} />}
         </div>
         <Button asChild size="sm"><Link href={`/app/messages?to=${member.user_id}`}><MessageSquare className="size-4" /> Message {first}</Link></Button>
       </section>
@@ -255,7 +256,7 @@ function OverviewBody({ data, isOwner }: { data: PortalMemberOverview; isOwner: 
 }
 
 /** Everything one accountant does for the company: details, tasks & progress, document requests, approvals, messages, meetings. */
-export function AccountantOverview({ userId, isOwner = false }: { userId: number; isOwner?: boolean }) {
+export function AccountantOverview({ userId, isOwner = false, profile }: { userId: number; isOwner?: boolean; profile?: PortalTeamMember }) {
   const q = usePortalMember(userId);
   if (q.error) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   if (q.isLoading || !q.data) {
@@ -267,5 +268,54 @@ export function AccountantOverview({ userId, isOwner = false }: { userId: number
       </div>
     );
   }
-  return <OverviewBody data={q.data} isOwner={isOwner} />;
+  return <OverviewBody data={q.data} isOwner={isOwner} profile={profile} />;
+}
+
+/** Verified qualifications, experience, and leave or cover status: who is looking after the client right now. */
+function Credentials({ profile: p }: { profile: PortalTeamMember }) {
+  const first = firstName(p.full_name);
+  return (
+    <div className="mt-3 space-y-2">
+      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+        {p.is_verified && (
+          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700 ring-1 ring-emerald-200 ring-inset">
+            <BadgeCheck className="size-3.5" aria-hidden /> Verified by Accountanz
+          </span>
+        )}
+        {p.experience_years != null && (
+          <span className="bg-secondary rounded-md px-2 py-0.5 font-medium">
+            {p.experience_years} {p.experience_years === 1 ? "year" : "years"} experience
+          </span>
+        )}
+      </div>
+      {p.qualifications.length > 0 && (
+        <ul className="space-y-0.5 text-sm">
+          {p.qualifications.map((q, i) => (
+            <li key={i} className="flex items-start gap-1.5">
+              <GraduationCap className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden />
+              <span>
+                <span className="font-medium">{q.title}</span>
+                {[q.issued_by, q.year_obtained].filter(Boolean).length > 0 && (
+                  <span className="text-muted-foreground"> · {[q.issued_by, q.year_obtained].filter(Boolean).join(", ")}</span>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {p.on_leave_until && (
+        <p className="inline-flex items-center gap-1.5 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-800 ring-1 ring-amber-200 ring-inset">
+          <CalendarOff className="size-3.5" aria-hidden />
+          {first} is on leave until {formatDate(p.on_leave_until)}
+          {p.covered_by ? `. ${p.covered_by} is covering your work meanwhile.` : "."}
+        </p>
+      )}
+      {p.is_cover && p.covering_for && (
+        <p className="inline-flex items-center gap-1.5 rounded-md bg-sky-50 px-2 py-1 text-xs text-sky-800 ring-1 ring-sky-200 ring-inset">
+          <CalendarDays className="size-3.5" aria-hidden />
+          Covering for {p.covering_for} while they are on leave.
+        </p>
+      )}
+    </div>
+  );
 }

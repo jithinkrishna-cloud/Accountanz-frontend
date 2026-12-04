@@ -132,6 +132,18 @@ export interface PortalTeamMember {
   full_name: string;
   email: string;
   team_role: "cfo" | "finance_manager" | "reviewer" | "bookkeeper";
+  experience_years: number | null;
+  /** The accountant has been verified by Accountanz. */
+  is_verified: boolean;
+  /** This role is temporary cover while a colleague is on leave. */
+  is_cover: boolean;
+  /** Whose work they are covering, when is_cover. */
+  covering_for: string | null;
+  /** On leave until this date (YYYY-MM-DD), and who covers meanwhile. */
+  on_leave_until: string | null;
+  covered_by: string | null;
+  /** Qualifications Accountanz has verified. */
+  qualifications: { title: string; issued_by: string | null; membership_no: string | null; year_obtained: number | null }[];
 }
 
 /** One job's own page: the job plus when it moved along and what's tied to it. */

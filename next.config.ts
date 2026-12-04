@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
-const backendUrl = process.env.BACKEND_URL ?? "http://localhost:4000";
+/** Trailing slashes stripped: "https://host/" would otherwise forward to "https://host//api/…". */
+const backendUrl = (process.env.BACKEND_URL ?? "http://localhost:4000").replace(/\/+$/, "");
 /** Hosts other than localhost allowed to load the dev server (e.g. a dev tunnel), comma-separated. Dev only. */
 const allowedDevOrigins = (process.env.ALLOWED_DEV_ORIGINS ?? "")
   .split(",")

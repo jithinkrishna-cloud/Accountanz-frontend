@@ -10,6 +10,7 @@ import { SearchInput } from "@/components/shared/search-input";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { ROLE_LABELS } from "@/lib/constants";
+import { formatDate } from "@/lib/format";
 import { useStaff, useUpdateStaff } from "../hooks/use-staff";
 import type { StaffMember, StaffType } from "../types/staff.types";
 import { useSession } from "@/features/auth/hooks/use-session";
@@ -70,7 +71,18 @@ export function StaffList({ staffType }: { staffType: StaffType }) {
       ),
     },
     { key: "clients", header: "Clients", hideOnMobile: true, cell: (m) => <span className="tabular-nums">{m.active_clients}</span> },
-    { key: "verification", header: "Verification", hideOnMobile: true, cell: (m) => <StatusBadge status={m.verification_status} /> },
+    {
+      key: "verification",
+      header: "Verification",
+      hideOnMobile: true,
+      cell: (m) => (
+        <div className="flex flex-wrap items-center gap-1">
+          <StatusBadge status={m.verification_status} />
+          {m.pending_qualifications > 0 && <StatusBadge status="pending" label={`${m.pending_qualifications} to verify`} />}
+          {m.on_leave_until && <StatusBadge status="pending" label={`On leave to ${formatDate(m.on_leave_until)}`} />}
+        </div>
+      ),
+    },
     ...(staffType === "accountant"
       ? [{ key: "bank", header: "Bank", hideOnMobile: true, cell: (m: StaffMember) => (m.bank_account_last4 ? <span className="font-mono text-xs">••••{m.bank_account_last4}</span> : "—") }]
       : []),

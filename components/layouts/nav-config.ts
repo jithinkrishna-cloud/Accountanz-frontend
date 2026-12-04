@@ -34,6 +34,7 @@ import {
   Wallet,
   ListTodo,
   UserRoundCheck,
+  GraduationCap,
 } from "lucide-react";
 import type { Portal } from "@/types/auth";
 
@@ -182,6 +183,10 @@ export const NAV: Record<Portal, NavGroup[]> = {
         { label: "Messages", href: "/team/messages", icon: MessageSquare },
         { label: "Meetings", href: "/team/meetings", icon: CalendarDays },
       ],
+    },
+    {
+      label: "Me",
+      items: [{ label: "My Profile", href: "/team/profile", icon: GraduationCap }],
     },
   ],
   app: [

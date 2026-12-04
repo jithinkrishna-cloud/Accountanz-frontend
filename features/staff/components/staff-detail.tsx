@@ -11,13 +11,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ROLE_LABELS } from "@/lib/constants";
-import { humanize } from "@/lib/format";
+import { formatDate, humanize } from "@/lib/format";
 import { ApiError } from "@/lib/api-client";
 import { useSession } from "@/features/auth/hooks/use-session";
 import { useStaffMember, useUpdateStaff } from "../hooks/use-staff";
 import type { StaffType } from "../types/staff.types";
 import { DeleteStaffDialog } from "./delete-staff-dialog";
 import { EditStaffDialog } from "./edit-staff-dialog";
+import { LeaveCard, QualificationsAdminCard } from "./staff-people-cards";
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -104,6 +105,8 @@ export function StaffDetail({ id, staffType }: { id: number; staffType: StaffTyp
             <Row label="Account status" value={<StatusBadge status={m.status} />} />
             <Row label="Verification" value={<StatusBadge status={m.verification_status} />} />
             <Row label="Active clients" value={<span className="tabular-nums">{m.active_clients}</span>} />
+            {staffType === "accountant" && <Row label="Experience" value={m.experience_years == null ? "—" : `${m.experience_years} year${m.experience_years === 1 ? "" : "s"}`} />}
+            {m.on_leave_until && <Row label="On leave" value={`Until ${formatDate(m.on_leave_until)}`} />}
           </CardContent>
         </Card>
 
@@ -124,6 +127,8 @@ export function StaffDetail({ id, staffType }: { id: number; staffType: StaffTyp
             {staffType !== "accountant" && <Row label="Type" value={humanize(m.staff_type)} />}
           </CardContent>
         </Card>
+        {staffType === "accountant" && <QualificationsAdminCard userId={m.user_id} />}
+        {staffType === "accountant" && <LeaveCard userId={m.user_id} name={m.full_name} active={m.status === "active" && m.verification_status === "verified"} />}
       </div>
 
       <EditStaffDialog member={editing ? m : null} onOpenChange={(o) => { if (!o) { setEditing(false); void query.refetch(); } }} />

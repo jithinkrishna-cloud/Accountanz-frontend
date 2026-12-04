@@ -256,7 +256,11 @@ function people(rows: PortalTeamMember[]) {
   const byUser = new Map<number, { member: PortalTeamMember; roles: PortalTeamMember["team_role"][] }>();
   for (const m of rows) {
     const entry = byUser.get(m.user_id);
-    if (entry) entry.roles.push(m.team_role);
+    if (entry) {
+      entry.roles.push(m.team_role);
+      // Cover is per role: the person counts as covering if any of their roles here is cover.
+      if (m.is_cover && !entry.member.is_cover) entry.member = { ...entry.member, is_cover: true, covering_for: m.covering_for };
+    }
     else byUser.set(m.user_id, { member: m, roles: [m.team_role] });
   }
   return [...byUser.values()];
@@ -308,6 +312,7 @@ function TeamBody({ isOwner }: { isOwner: boolean }) {
                         <p className={cn("truncate text-xs", active ? "text-primary-foreground/75" : "text-muted-foreground")}>
                           {roles.map((r) => ROLE[r].label).join(" · ")}
                           {tasks.data && ` · ${status.label}`}
+                          {m.on_leave_until ? " · On leave" : m.is_cover ? " · Covering" : ""}
                         </p>
                       </div>
                       <ChevronRight className={cn("size-4 shrink-0", active ? "opacity-100" : "opacity-40")} aria-hidden />
@@ -319,7 +324,9 @@ function TeamBody({ isOwner }: { isOwner: boolean }) {
           )}
         </ListBody>
       </Card>
-      {selected !== null && <AccountantOverview key={selected} userId={selected} isOwner={isOwner} />}
+      {selected !== null && (
+        <AccountantOverview key={selected} userId={selected} isOwner={isOwner} profile={list.find((x) => x.member.user_id === selected)?.member} />
+      )}
     </div>
   );
 }
