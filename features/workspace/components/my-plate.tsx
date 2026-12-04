@@ -5,6 +5,7 @@ import Link from "next/link";
 import { EmptyState, ErrorState } from "@/components/shared/states";
 import { PriorityBadge, type Priority } from "@/components/shared/priority";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -42,7 +43,12 @@ function Due({ row }: { row: PlateRow }) {
 export function MyPlate({ onOpenTask }: { onOpenTask: (id: number) => void }) {
   const { data, isLoading, error, refetch } = useMyPlate();
   const [filter, setFilter] = useState<FilterKey>("all");
-  const rows = data ?? [];
+  const [client, setClient] = useState<string>("all"); // "all" | "none" (internal work) | client id
+  const all = data ?? [];
+  // Clients that appear in my work, for the client filter (internal Workspace items have none).
+  const clients = [...new Map(all.filter((r) => r.client_id !== null).map((r) => [r.client_id!, r.client_name ?? ""])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  const hasInternal = all.some((r) => r.client_id === null);
+  const rows = client === "all" ? all : all.filter((r) => (client === "none" ? r.client_id === null : String(r.client_id) === client));
   const count = (key: FilterKey) => rows.filter(FILTERS.find((f) => f.key === key)!.match).length;
   const shown = rows.filter(FILTERS.find((f) => f.key === filter)!.match);
 
@@ -56,7 +62,18 @@ export function MyPlate({ onOpenTask }: { onOpenTask: (id: number) => void }) {
         <Link href="/team/queue" className="text-primary text-xs font-medium hover:underline">Work queue</Link>
       </header>
 
-      <div className="flex flex-wrap gap-2 border-b px-5 py-3" role="tablist" aria-label="Filter my work">
+      <div className="flex flex-wrap items-center gap-2 border-b px-5 py-3">
+        <Select value={client} onValueChange={setClient}>
+          <SelectTrigger size="sm" className="w-48 text-xs" aria-label="Filter by client">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All clients</SelectItem>
+            {clients.map(([id, name]) => <SelectItem key={id} value={String(id)}>{name}</SelectItem>)}
+            {hasInternal && <SelectItem value="none">Internal (no client)</SelectItem>}
+          </SelectContent>
+        </Select>
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter my work">
         {FILTERS.map((f) => {
           const n = count(f.key);
           return (
@@ -76,6 +93,7 @@ export function MyPlate({ onOpenTask }: { onOpenTask: (id: number) => void }) {
             </button>
           );
         })}
+        </div>
       </div>
 
       {error ? (

@@ -49,8 +49,9 @@ export function TeamDashboard() {
         title={me ? `Good to see you, ${me.fullName.split(" ")[0]}` : "My Dashboard"}
         description={d ? `Your work across ${c!.clients} client${c!.clients === 1 ? "" : "s"} · ${formatPeriod(d.period)}` : "Your work across the clients you're assigned to."}
       />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <KpiCard label="My open tasks" value={c?.assigned ?? 0} loading={isLoading} details={c && [{ label: "Due in 7 days", value: c.due_week }]} />
+        <KpiCard label="Due today" value={<span className={cn(c?.due_today ? "text-amber-600 dark:text-amber-400" : undefined)}>{c?.due_today ?? 0}</span>} loading={isLoading} />
         <KpiCard label="Overdue" value={<span className={cn(c?.overdue ? "text-destructive" : undefined)}>{c?.overdue ?? 0}</span>} loading={isLoading} />
         <KpiCard label="Waiting for my review" value={c?.to_review ?? 0} loading={isLoading} />
         <KpiCard label="My clients" value={c?.clients ?? 0} loading={isLoading} details={c && [{ label: "Documents outstanding", value: c.open_requests }]} />
