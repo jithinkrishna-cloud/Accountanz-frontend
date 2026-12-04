@@ -7,6 +7,7 @@ import { workspaceService } from "../services/workspace-service";
 const KEY = ["team", "workspace"] as const;
 
 export const useWorkspaceDashboard = () => useQuery({ queryKey: [...KEY, "dashboard"], queryFn: workspaceService.dashboard });
+export const useMyPlate = () => useQuery({ queryKey: [...KEY, "plate"], queryFn: workspaceService.plate });
 export const useMyClients = () => useQuery({ queryKey: [...KEY, "clients"], queryFn: () => workspaceService.clients("team") });
 export const useClientOverview = (id: number | null, portal: StaffPortal = "team") =>
   useQuery({ queryKey: [portal, "workspace", "client", id], queryFn: () => workspaceService.client(id!, portal), enabled: id !== null });

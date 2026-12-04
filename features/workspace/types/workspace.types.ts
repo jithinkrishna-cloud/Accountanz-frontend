@@ -77,3 +77,22 @@ export interface Checklist {
   periods: string[];
   items: ChecklistItem[];
 }
+
+/** One row of "Everything on my plate": an accounting task or a Workspace item (read from its own system, never copied). */
+export interface PlateRow {
+  kind: "accounting" | "workspace";
+  id: number;
+  title: string;
+  /** Client name (accounting) or space name (workspace). */
+  context: string;
+  space_key: string | null;
+  item_key: string | null;
+  /** reviewer: submitted and waiting for their review. */
+  role: "assignee" | "reviewer";
+  added_at: string;
+  due_date: string | null;
+  status: string;
+  status_category: "todo" | "in_progress" | "done" | null;
+  priority: string;
+  due_state: "overdue" | "today" | "upcoming" | "none";
+}

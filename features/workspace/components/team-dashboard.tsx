@@ -6,13 +6,13 @@ import { useState } from "react";
 import { KpiCard } from "@/components/shared/kpi-card";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState, ErrorState } from "@/components/shared/states";
-import { StatusBadge } from "@/components/shared/status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/features/auth/hooks/use-session";
 import { TaskDetailSheet } from "@/features/tasks/components/task-detail-sheet";
-import { formatDate, formatLocalDateTime, formatPeriod } from "@/lib/format";
+import { formatLocalDateTime, formatPeriod } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useWorkspaceDashboard } from "../hooks/use-workspace";
+import { MyPlate } from "./my-plate";
 
 function Panel({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -71,33 +71,11 @@ export function TeamDashboard() {
         </div>
       )}
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <div className="min-w-0 lg:col-span-2">
-          <Panel title="Up next" action={<Link href="/team/queue" className="text-primary text-xs font-medium hover:underline">Work queue</Link>}>
-            {isLoading ? (
-              <div className="space-y-2 p-5"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div>
-            ) : !d?.queue.length ? (
-              <EmptyState title="You're all caught up" description="No open tasks are assigned to you." />
-            ) : (
-              <ul className="divide-y">
-                {d.queue.map((t) => (
-                  <li key={t.id}>
-                    <button type="button" onClick={() => setOpenTask(t.id)} className="hover:bg-muted/50 flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 px-5 py-3 text-left">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">{t.title}</p>
-                        <p className="text-muted-foreground truncate text-xs">{t.client_name} · {formatPeriod(t.period)}</p>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-2">
-                        <span className={cn("text-xs", t.overdue ? "text-destructive font-medium" : "text-muted-foreground")}>{t.due_date ? `${t.overdue ? "Overdue · " : "Due "}${formatDate(t.due_date)}` : "No due date"}</span>
-                        <StatusBadge status={t.status} />
-                      </div>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-        </div>
+      <div className="mt-6">
+        <MyPlate onOpenTask={setOpenTask} />
+      </div>
+
+      <div className="mt-6">
         <Panel title="Upcoming meetings" action={<Link href="/team/meetings" className="text-primary text-xs font-medium hover:underline">All meetings</Link>}>
           {isLoading ? (
             <div className="p-5"><Skeleton className="h-16 w-full" /></div>
