@@ -11,6 +11,8 @@ export interface PortalCompany {
   status: string;
   role: "owner" | "member";
   can_approve: boolean;
+  /** The owner started the self-serve signup and hasn't finished it: the portal sends them back to it. */
+  signup_pending?: boolean;
 }
 
 export interface PortalDashboard {
