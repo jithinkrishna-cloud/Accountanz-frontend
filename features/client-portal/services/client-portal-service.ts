@@ -43,6 +43,7 @@ export const clientPortalService = {
   dashboard: () => api<PortalDashboard>("/app/dashboard"),
   business: () => api<PortalBusiness>("/app/business"),
   team: () => items<PortalTeamMember>("/app/team"),
+  supportStaff: () => items<{ user_id: number; full_name: string }>("/app/support-staff"),
   teamMember: (userId: number) => api<PortalMemberOverview>(`/app/team/${userId}`),
   packages: () => api<PortalPackages>("/app/packages"),
   proposal: () => api<{ proposal: PortalProposal | null }>("/app/proposal").then((r) => r.proposal),

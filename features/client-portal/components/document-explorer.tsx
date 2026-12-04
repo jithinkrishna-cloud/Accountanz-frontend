@@ -18,7 +18,7 @@ import { CATEGORY_LABELS, type DocumentCategory } from "@/features/documents/typ
 import { ApiError } from "@/lib/api-client";
 import { formatDate, formatPeriod } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useFolderActions, usePortalDocuments, usePortalFolders, usePortalTeam } from "../hooks/use-client-portal";
+import { useFolderActions, usePortalDocuments, usePortalFolders, usePortalTeam, useSupportStaff } from "../hooks/use-client-portal";
 import { portalFileUrl } from "../services/client-portal-service";
 import type { PortalDocument, PortalFolder } from "../types/client-portal.types";
 import { ROLE_LABEL } from "./accountant-overview";
@@ -71,6 +71,7 @@ function fileInherited(doc: PortalDocument, tree: ReturnType<typeof buildTree>) 
 /** Pick which accountants on the company's team can see a folder (and everything inside it) or a single file. */
 function ShareDialog({ target, tree, onClose }: { target: ShareTarget; tree: ReturnType<typeof buildTree>; onClose: () => void }) {
   const team = usePortalTeam();
+  const support = useSupportStaff();
   const { share, shareFile } = useFolderActions();
   const isFolder = target.kind === "folder";
   const name = isFolder ? target.folder.name : target.doc.file_name;
@@ -125,6 +126,30 @@ function ShareDialog({ target, tree, onClose }: { target: ShareTarget; tree: Ret
               );
             })}
           </ul>
+        )}
+        {(support.data ?? []).length > 0 && (
+          <div>
+            <p className="text-sm font-medium">Accountanz support</p>
+            <p className="text-muted-foreground mb-2 text-xs">Only if support has asked to see this. They can&apos;t see your private files otherwise.</p>
+            <ul className="divide-y rounded-lg border">
+              {(support.data ?? [])
+                .filter((p) => !people.some((m) => m.user_id === p.user_id))
+                .map((p) => {
+                  const via = inherited.find((i) => i.user_id === p.user_id);
+                  return (
+                    <li key={p.user_id}>
+                      <label className="hover:bg-muted/40 flex cursor-pointer items-center gap-3 px-3 py-2.5">
+                        <Checkbox checked={selected.includes(p.user_id) || !!via} disabled={!!via} onCheckedChange={() => toggle(p.user_id)} aria-label={`Share with ${p.full_name}`} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium">{p.full_name}</span>
+                          <span className="text-muted-foreground block truncate text-xs">Support{via ? ` · Already has access through “${via.via}”` : ""}</span>
+                        </span>
+                      </label>
+                    </li>
+                  );
+                })}
+            </ul>
+          </div>
         )}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>

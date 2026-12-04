@@ -49,6 +49,8 @@ export interface PortalBusiness {
   stakeholders: Pick<CompanyStakeholder, "id" | "stakeholder_type" | "full_name" | "designation" | "ownership_percentage" | "is_primary">[];
   financial_profile: Omit<CompanyFinancialProfile, "client_id" | "notes" | "created_at" | "updated_at"> | null;
   service_requirements: Pick<OnboardingServiceRequirements, "bookkeeping" | "gst_filing" | "income_tax_filing" | "payroll" | "audit_support" | "other_services"> | null;
+  /** The package on the company's current engagement and the services it covers. */
+  plan: { name: string; services: string[] } | null;
 }
 
 export interface PortalDocument {

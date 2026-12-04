@@ -68,7 +68,9 @@ function BusinessBody({ isOwner }: { isOwner: boolean }) {
     setBranch(br);
     setOpen("branch");
   };
-  const services = req ? [...SERVICES.filter(([k]) => req[k]).map(([, label]) => label), ...splitList(req.other_services)] : [];
+  // What they asked for at onboarding; with no questionnaire (self-serve signup), what their plan covers.
+  const asked = req ? [...SERVICES.filter(([k]) => req[k]).map(([, label]) => label), ...splitList(req.other_services)] : [];
+  const services = asked.length ? asked : (b.plan?.services ?? []);
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <div className="space-y-6 lg:col-span-2">
@@ -154,7 +156,8 @@ function BusinessBody({ isOwner }: { isOwner: boolean }) {
             <ul className="space-y-2 p-5 text-sm">
               {services.map((s) => <li key={s} className="flex items-center gap-2"><Check className="text-primary size-4 shrink-0" aria-hidden />{s}</li>)}
             </ul>
-          ) : <Empty>{req ? "None selected yet." : "Your services come with your plan."}</Empty>}
+          ) : <Empty>{req ? "None selected yet." : "No plan chosen yet. Pick one under Your plan."}</Empty>}
+          {!asked.length && b.plan && services.length > 0 && <p className="text-muted-foreground -mt-3 px-5 pb-5 text-xs">Included in your {b.plan.name} plan.</p>}
         </Card>
         <Card title="Branches" actions={isOwner ? <EditButton label="Add" onClick={() => editBranch(null)} /> : undefined}>
           {b.branches.length === 0 ? (
